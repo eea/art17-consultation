@@ -1,6 +1,18 @@
 Changelog
 =========
 
+4.2.0 - (2026-11-26)
+---------------------
+* Close local registration and new EIONET account creation outside the consultation period
+* Fix EIONET users being able to log in with an old password after changing it in EIONET
+* Escape the username in LDAP logins and reject empty passwords
+* Hash local passwords with argon2; existing passwords keep working and are upgraded automatically at the user's next login
+* Stop storing a local copy of EIONET users' passwords and remove the existing ones (migration 0073, also widens the password column)
+* Limit login attempts (``LOGIN_RATE_LIMIT``, default ``10 per minute;50 per hour``) and registration / password recovery requests (``ACCOUNT_RATE_LIMIT``, default ``5 per minute;20 per hour``) per IP; new ``PROXY_FIX_X_FOR`` setting to use the real client IP behind the ingress
+* Redirect the unused Flask-Security ``/login`` page to the art17 login
+* Add a timeout to LDAP logins (``EEA_LDAP_TIMEOUT``, default 10s); local accounts can still log in when LDAP is down
+[dianaboiangiu]
+
 4.1.3 - (2026-11-13)
 ---------------------
 * Show 0 instead of N/A in the habitat condition and species population mouseovers for 2019-2024
