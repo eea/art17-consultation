@@ -37,6 +37,10 @@ def get_ldap_connection():
         app.config["EEA_LDAP_PORT"],
     )
     conn = ldap.initialize(ldap_url)
+    # Without timeouts a login hangs for minutes when LDAP is unreachable
+    timeout = app.config.get("EEA_LDAP_TIMEOUT", 10)
+    conn.set_option(ldap.OPT_NETWORK_TIMEOUT, timeout)
+    conn.set_option(ldap.OPT_TIMEOUT, timeout)
     return conn
 
 
@@ -1239,15 +1243,23 @@ class RegisteredUser(Base, UserMixin):
         secondary=roles_users,
         backref=db.backref("users", lazy="dynamic"),
     )
-    password = db.Column(String(60))
+    # argon2 hashes are ~100 chars; NULL for EIONET (LDAP) users
+    password = db.Column(String(255))
 
     def has_role(self, role):
         return role in [r.name for r in self.roles]
 
     @staticmethod
     def try_login(username, password):
+        if not password:
+            # A bind with an empty password is an "unauthenticated bind",
+            # which many LDAP servers accept as a successful anonymous login
+            raise ldap.INVALID_CREDENTIALS()
         conn = get_ldap_connection()
-        conn.simple_bind_s("uid=%s,ou=Users,o=EIONET,l=Europe" % username, password)
+        user_dn = "uid=%s,ou=Users,o=EIONET,l=Europe" % ldap.dn.escape_dn_chars(
+            username
+        )
+        conn.simple_bind_s(user_dn, password)
 
     @property
     def is_authenticated(self):

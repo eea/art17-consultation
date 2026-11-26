@@ -5,6 +5,7 @@ from flask_security import Security
 from art17.auth.providers import DebugAuthProvider
 from art17.auth.security import Art17ForgotPasswordForm, UserDatastore, current_user
 from art17.common import HOMEPAGE_VIEW_NAME
+from art17.limiter import account_rate_limit, limiter
 from art17.models import RegisteredUser, Role, db
 
 auth = flask.Blueprint("auth", __name__)
@@ -23,10 +24,14 @@ def setup_auth_handlers(state):
         {
             "SECURITY_CONFIRMABLE": False,
             "SECURITY_POST_CONFIRM_VIEW": HOMEPAGE_VIEW_NAME,
-            "SECURITY_PASSWORD_HASH": "ldap_salted_sha1",
-            "SECURITY_PASSWORD_HASH": "ldap_salted_sha1",
-            "SECURITY_PASSWORD_SCHEMES": ["ldap_salted_sha1"],
-            "SECURITY_PASSWORD_SINGLE_HASH": ["ldap_salted_sha1"],
+            # New hashes use argon2; old ldap_salted_sha1 hashes are still
+            # accepted and upgraded on the user's next local login.
+            "SECURITY_PASSWORD_HASH": "argon2",
+            "SECURITY_PASSWORD_SCHEMES": ["argon2", "ldap_salted_sha1"],
+            "SECURITY_DEPRECATED_PASSWORD_SCHEMES": ["ldap_salted_sha1"],
+            # No HMAC pre-hash, so SECURITY_PASSWORD_SALT is not used for
+            # passwords and hashes don't depend on any configured secret.
+            "SECURITY_PASSWORD_SINGLE_HASH": ["argon2", "ldap_salted_sha1"],
             "SECURITY_PASSWORD_SALT": "salted",
             "SECURITY_SEND_PASSWORD_CHANGE_EMAIL": True,
             "SECURITY_EMAIL_SUBJECT_REGISTER": (
@@ -74,6 +79,17 @@ def setup_auth_handlers(state):
 
     security_state = app.extensions["security"]
     security_state.pwd_context.update(ldap_salted_sha1__salt_size=7)
+
+    # Flask-Security's own /login checks local passwords (but can't log in,
+    # login_user is disabled) - an unthrottled password oracle. Send everyone
+    # to the art17 login view instead.
+    app.view_functions["security.login"] = lambda: flask.redirect(
+        flask.url_for("auth.login")
+    )
+    # Forgot-password sends emails: throttle it like registration
+    app.view_functions["security.forgot_password"] = limiter.limit(
+        account_rate_limit, methods=["POST"]
+    )(app.view_functions["security.forgot_password"])
 
 
 import art17.auth.views  # make sure views get registered on the blueprint

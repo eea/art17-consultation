@@ -6,16 +6,19 @@ import flask
 from flask_mail import Mail
 from flask_migrate import Migrate
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from art17.admin import admin_register
 from art17.assets import assets_env
 from art17.auth import auth, login_manager
+from art17.auth.forms import LoginForm
 from art17.auth.script import role_manager, user_manager
 from art17.comments import comments
 from art17.common import common
 from art17.dataset import dataset_manager
 from art17.factsheet import factsheet, factsheet_manager
 from art17.layout import layout
+from art17.limiter import limiter
 from art17.management.check_new_factsheets_urls import check_new_factsheets_urls
 from art17.management.dumpdata import dumpdata
 from art17.management.fix_manual import fix_manual
@@ -82,6 +85,8 @@ def create_app(config={}, testing=False):
     app.config.update(config)
     create_cli_commands(app)
     csrf.init_app(app)
+    limiter.init_app(app)
+    app.register_error_handler(429, rate_limited)
     assets_env.init_app(app)
     migrate = Migrate()
     db.init_app(app)
@@ -109,6 +114,10 @@ def create_app(config={}, testing=False):
             send_default_pii=True,
             environment=app.config.get("SENTRY_ENVIRONMENT", "production"),
         )
+    proxy_count = app.config.get("PROXY_FIX_X_FOR", 0)
+    if proxy_count:
+        # Use the real client IP from X-Forwarded-For (for rate limits)
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxy_count)
     return app
 
     @app.route("/temp.html")
@@ -123,6 +132,17 @@ def create_app(config={}, testing=False):
         configure_auth_log_hander(app.config.get("AUTH_LOG_FILE"))
 
     return app
+
+
+def rate_limited(error):
+    if flask.request.endpoint == "auth.login":
+        flask.flash(
+            "Too many login attempts. Please wait a few minutes and try again.",
+            "danger",
+        )
+        return flask.render_template("login.html", form=LoginForm()), 429
+    message = "Too many requests. Please wait a few minutes and try again."
+    return flask.render_template("message.html", message=message), 429
 
 
 def create_url_prefix_middleware(wsgi_app, url_prefix):

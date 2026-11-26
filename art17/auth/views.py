@@ -48,9 +48,15 @@ from art17.auth.security import (
     Art17LocalRegisterForm,
     current_user,
     encrypt_password,
-    verify,
+    verify_and_update,
 )
-from art17.common import consultation_ended, HOMEPAGE_VIEW_NAME, get_config
+from art17.limiter import account_rate_limit, limiter, login_rate_limit
+from art17.common import (
+    before_consultation,
+    consultation_ended,
+    HOMEPAGE_VIEW_NAME,
+    get_config,
+)
 
 
 def user_registered_sighandler(
@@ -69,6 +75,8 @@ def handle_permission_denied(error):
 
 
 @auth.route("/auth/register/local", methods=["GET", "POST"])
+@limiter.limit(account_rate_limit, methods=["POST"])
+@check_dates
 def register_local():
     form = Art17LocalRegisterForm(flask.request.form)
     if form.validate_on_submit():
@@ -166,7 +174,7 @@ def register_ldap():
             user = datastore.create_user(
                 id=user_id,
                 is_ldap=True,
-                password="",
+                password=None,
                 confirmed_at=datetime.utcnow(),
                 **form.to_dict(),
             )
@@ -463,18 +471,24 @@ def get_current_user():
     g.user = AnonymousUser() if not c_user.is_authenticated else c_user
 
 
-def try_local_login(username, password, form):
+def try_local_login(username, password):
+    """Check a local (non-EIONET) account's password; True if it matches."""
     user = models.RegisteredUser.query.filter_by(id=username).first()
-    if not user or not verify(password, user):
-        flash("Please check your login details and try again.")
-        return render_template("login.html", form=form)
-    login_user(user)
-    g.user = user
-    flash("You have successfully logged in.", "success")
-    return redirect(url_for(HOMEPAGE_VIEW_NAME))
+    if not user:
+        return False
+    # EIONET accounts must authenticate against LDAP, never a local hash
+    valid, new_hash = verify_and_update(password, user)
+    if not valid:
+        return False
+    if new_hash:
+        # Silently move the user from ldap_salted_sha1 to argon2
+        user.password = new_hash
+        models.db.session.commit()
+    return True
 
 
 @auth.route("/auth/login", methods=["GET", "POST"])
+@limiter.limit(login_rate_limit, methods=["POST"])
 def login():
     if current_user.is_authenticated:
         flash("You are already logged in.")
@@ -495,22 +509,37 @@ def login():
         try:
             models.RegisteredUser.try_login(username, password)
         except ldap.INVALID_CREDENTIALS:
-
-            try_local_login(username, password, form)
-            if not current_user.is_authenticated:
+            if not try_local_login(username, password):
                 flash("Invalid username or password. Please try again.", "danger")
+                return render_template("login.html", form=form)
+        except ldap.LDAPError:
+            # LDAP down/timing out: local accounts can still log in
+            current_app.logger.exception("LDAP error during login of %r", username)
+            if not try_local_login(username, password):
+                flash(
+                    "The Eionet login service is temporarily unavailable. "
+                    "Please try again later.",
+                    "danger",
+                )
                 return render_template("login.html", form=form)
 
         if not user:
-            data = _get_initial_ldap_data(username)
+            if before_consultation() or consultation_ended():
+                flash(
+                    "Registration is closed as the consultation is not open.",
+                    "danger",
+                )
+                return redirect(url_for(HOMEPAGE_VIEW_NAME))
+            data = _get_initial_ldap_data(username) or {}
             user = models.RegisteredUser(
                 id=username,
                 fs_uniquifier=f"{username}_fs",
-                name=data["name"],
-                qualification=data["qualification"],
-                email=data["email"],
-                institution=data["institution"],
-                password=encrypt_password(password),
+                name=data.get("name"),
+                qualification=data.get("qualification"),
+                email=data.get("email"),
+                institution=data.get("institution"),
+                # EIONET users authenticate via LDAP; no local password copy
+                password=None,
                 is_ldap=True,
                 account_date=datetime.now(),
             )

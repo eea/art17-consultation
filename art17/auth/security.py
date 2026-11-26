@@ -49,8 +49,24 @@ def encrypt_password(password):
 
 
 def verify(password, user):
+    return verify_and_update(password, user)[0]
+
+
+def verify_and_update(password, user):
+    """Check the password; returns (valid, new_hash).
+
+    new_hash is set when the stored hash uses a deprecated scheme
+    (ldap_salted_sha1) and should be replaced with an argon2 one.
+    EIONET users and users without a local password never match.
+    """
+    if not user.password or user.is_ldap or not password:
+        return False, None
     pwd_context = flask.current_app.extensions["security"].pwd_context
-    return pwd_context.verify(password, user.password)
+    try:
+        return pwd_context.verify_and_update(password, user.password)
+    except ValueError:
+        # Unknown/corrupt hash in the database: treat as a failed login
+        return False, None
 
 
 # override encrypt_password with our simplified version

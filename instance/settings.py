@@ -36,6 +36,16 @@ AUTH_LOG_FILE = getenv("AUTH_LOG_FILE", default="/var/local/art17/logs/flask-aut
 EEA_LDAP_PROTOCOL = getenv("EEA_LDAP_PROTOCOL", default="")
 EEA_LDAP_SERVER = getenv("EEA_LDAP_SERVER", default="")
 EEA_LDAP_PORT = getenv("EEA_LDAP_PORT", default="")
+# Seconds to wait for the LDAP server before giving up on a login attempt
+EEA_LDAP_TIMEOUT = getenv("EEA_LDAP_TIMEOUT", type=int, default=10)
+
+# Max login attempts per client IP, e.g. "10 per minute;50 per hour"
+LOGIN_RATE_LIMIT = getenv("LOGIN_RATE_LIMIT", default="10 per minute;50 per hour")
+# Max registration / forgot-password submissions per client IP
+ACCOUNT_RATE_LIMIT = getenv("ACCOUNT_RATE_LIMIT", default="5 per minute;20 per hour")
+# Number of reverse proxies in front of the app that set X-Forwarded-For
+# (e.g. 1 for the Rancher ingress). 0 = trust no proxy headers.
+PROXY_FIX_X_FOR = getenv("PROXY_FIX_X_FOR", type=int, default=0)
 
 # Set this for correct links in emails.
 if getenv("ART17_SERVER_NAME", default=None) is not None:

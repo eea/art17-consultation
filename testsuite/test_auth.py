@@ -59,7 +59,7 @@ def test_self_registration_flow(app, set_auth, client, outbox, ldap_user_info):
     assert foo_user.confirmed_at is None
     assert not foo_user.active
     assert not foo_user.is_ldap
-    assert foo_user.password.startswith("{SSHA}")
+    assert foo_user.password.startswith("$argon2")
 
     assert len(outbox) == 1
     confirm_message = outbox.pop()
@@ -111,7 +111,7 @@ def test_admin_creates_local(app, set_auth, client, outbox, ldap_user_info):
     assert foo_user.confirmed_at is not None
     assert foo_user.active
     assert not foo_user.is_ldap
-    assert foo_user.password.startswith("{SSHA}")
+    assert foo_user.password.startswith("$argon2")
 
     # assert len(outbox) == 1
     # message = outbox.pop()
@@ -349,12 +349,16 @@ def test_dates(app, set_auth, client):
     )
     page = client.get(flask.url_for("auth.register_ldap"))
     assert "Registration has not started yet" in page
+    page = client.get(flask.url_for("auth.register_local"))
+    assert "Registration has not started yet" in page
 
     _set_config(
         start_date=today - timedelta(days=4),
         end_date=today - timedelta(days=2),
     )
     page = client.get(flask.url_for("auth.register_ldap"))
+    assert "Registration has finished" in page
+    page = client.get(flask.url_for("auth.register_local"))
     assert "Registration has finished" in page
 
 
