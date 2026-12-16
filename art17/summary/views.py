@@ -191,9 +191,9 @@ def colorate(value):
         value = ""
         return CONCLUSION_CLASSES["XX"]
 
-    FV = get_list(re.findall(r"(\d+(?:[.,]\d+)?%)FV", value), 0)
-    U2 = get_list(re.findall(r"(\d+(?:[.,]\d+)?%)U2", value), 0)
-    XX = get_list(re.findall(r"(\d+(?:[.,]\d+)?%)XX", value), 0)
+    FV = get_list(re.findall(r"(?<!\d)(\d++(?:[.,]\d++)?+%)FV", value), 0)
+    U2 = get_list(re.findall(r"(?<!\d)(\d++(?:[.,]\d++)?+%)U2", value), 0)
+    XX = get_list(re.findall(r"(?<!\d)(\d++(?:[.,]\d++)?+%)XX", value), 0)
     if U2 > 25:
         return CONCLUSION_CLASSES["U2"]
     if FV > 75:

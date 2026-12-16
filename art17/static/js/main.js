@@ -227,7 +227,8 @@ $(document).ready(function () {
         dataType: "html",
         success: function(result) {
             $('#active-wiki').hide()
-            $('#preview-wiki').html(result).show()
+            // cleaned by the server too; DOMPurify in case anything got through
+            $('#preview-wiki').html(DOMPurify.sanitize(result)).show()
         }
     });
   });
@@ -617,6 +618,6 @@ $(document).ready(function () {
             type: "GET",
             url: url,
             dataType: "html"
-        }).done(function (msg) { container.html(msg); });
+        }).done(function (msg) { container.html(DOMPurify.sanitize(msg)); });
     });
 });
