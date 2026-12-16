@@ -5,9 +5,12 @@ The consultation tool is a Flask web application, running on a Postgres database
 using SQLAlchemy as the ORM.
 
 It runs in a Docker container (see the ``Dockerfile`` and ``docker-compose.yml``),
-based on the ``python:3.12-slim`` image. The WSGI server used in deployments is
-uWSGI (configured in ``uwsgi.ini``). When the container starts with ``MIGRATE=yes``,
-the database migrations are applied with ``flask db upgrade``.
+based on the Docker Hardened Image ``dhi.io/python:3.15-debian13-dev``, running as
+a non-root user. The WSGI server is gunicorn, started by ``docker-entrypoint.sh``
+under ``SCRIPT_NAME``. When the container starts with ``MIGRATE=yes``, the
+database migrations are applied with ``flask db upgrade``; with
+``COLLECT_STATIC=yes`` the static files are copied to the volume served by nginx
+(``STATIC_ROOT``). See the README, *Docker image and releases*.
 
 Errors are reported to Sentry when ``SENTRY_DSN`` is configured.
 

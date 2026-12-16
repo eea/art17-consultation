@@ -171,7 +171,7 @@
             <th class="table-title" colspan="{{ colspan_all }}">
               <div class="table-separator"></div>
               Automatic Assessments
-              <a class="button btn-gray" data-toggle onclick="$('#automatic_body').toggleClass('hidden')">
+              <a class="button btn-gray js-toggle-automatic" data-toggle href="#">
                 Show,Hide
               </a>
             </th>
@@ -313,14 +313,14 @@
     {% set url=url_for(comments_endpoint, period=row.dataset_id,
                        subject=row.subject, region=row.region, user=row.user_id,
                        MS=row.MS) %}
-    <script type="text/javascript">
+    <script type="text/javascript" nonce="{{ csp_nonce() }}">
       $(document).ready(function () {
-        openModal('{{ url }}');
+        openModal({{ url|tojson }});
       });
     </script>
   {% endif %}
 
-  <script type="text/javascript">
+  <script type="text/javascript" nonce="{{ csp_nonce() }}">
     $(document).ready(function () {
       $(window).keydown(function(event){
         if(event.keyCode == 13) {

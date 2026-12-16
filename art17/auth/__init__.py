@@ -2,7 +2,6 @@ import flask
 from flask_login import LoginManager
 from flask_security import Security
 
-from art17.auth.providers import DebugAuthProvider
 from art17.auth.security import Art17ForgotPasswordForm, UserDatastore, current_user
 from art17.common import HOMEPAGE_VIEW_NAME
 from art17.limiter import account_rate_limit, limiter
@@ -17,9 +16,6 @@ login_manager = LoginManager()
 def setup_auth_handlers(state):
     app = state.app
 
-    if app.config.get("AUTH_DEBUG"):
-        DebugAuthProvider().init_app(app)
-
     app.config.update(
         {
             "SECURITY_CONFIRMABLE": False,
@@ -32,7 +28,10 @@ def setup_auth_handlers(state):
             # No HMAC pre-hash, so SECURITY_PASSWORD_SALT is not used for
             # passwords and hashes don't depend on any configured secret.
             "SECURITY_PASSWORD_SINGLE_HASH": ["argon2", "ldap_salted_sha1"],
-            "SECURITY_PASSWORD_SALT": "salted",
+            # only used for tokens Flask-Security signs (not for passwords)
+            "SECURITY_PASSWORD_SALT": app.config.get(
+                "SECURITY_PASSWORD_SALT", "salted"
+            ),
             "SECURITY_SEND_PASSWORD_CHANGE_EMAIL": True,
             "SECURITY_EMAIL_SUBJECT_REGISTER": (
                 "Please confirm your email address for "

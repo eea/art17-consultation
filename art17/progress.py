@@ -1,5 +1,5 @@
 from flask import Blueprint, abort, jsonify, render_template, request, url_for, views
-from sqlalchemy import and_
+from sqlalchemy import and_, or_
 from werkzeug.datastructures import MultiDict
 
 from art17.auth.security import current_user
@@ -570,14 +570,20 @@ class ComparisonView(MixinView, views.View):
         if not fields:
             abort(404)
         datasets = Dataset.query.order_by(Dataset.name).all()
+        model = self.mixin.model_manual_cls
         data = {}
         for d in datasets:
-            regions = self.mixin.model_manual_cls.query.with_entities(
-                self.mixin.model_manual_cls.region, *fields
-            ).filter_by(
-                subject=subject,
-                dataset=d,
+            # the same rules as the progress page: periods the user may see,
+            # only final (OK) conclusions for non-admins, no deleted ones
+            if not can_preview_progress(d):
+                continue
+            regions = model.query.with_entities(model.region, *fields).filter(
+                model.subject == subject,
+                model.dataset == d,
+                or_(model.deleted.is_(False), model.deleted.is_(None)),
             )
+            if not admin_perm.can():
+                regions = regions.filter(model.decision == "OK")
             region_data = [
                 dict(zip(("region", "method", "conclusion"), r)) for r in regions
             ]
@@ -614,6 +620,9 @@ progress.add_url_rule(
 
 @progress.route("/species/progress/assessors", endpoint="species-assessors")
 def species_assessors():
+    # usernames and names of the authors: only for the admin filter
+    if not admin_perm.can():
+        abort(403)
     try:
         int(request.args.get("period", ""))
     except ValueError:
@@ -626,6 +635,9 @@ def species_assessors():
 
 @progress.route("/habitat/progress/assessors", endpoint="habitat-assessors")
 def habitat_assessors():
+    # usernames and names of the authors: only for the admin filter
+    if not admin_perm.can():
+        abort(403)
     try:
         int(request.args.get("period", ""))
     except ValueError:

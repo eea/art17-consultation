@@ -31,6 +31,8 @@ def can_delete(record):
 def can_update_decision(conclusion):
     if conclusion.deleted:
         return False
+    if conclusion.dataset and conclusion.dataset.is_readonly:
+        return False
     return assessor_perm.can() or admin_perm.can() or EU_ASSESSMENT_MODE
 
 
@@ -207,28 +209,6 @@ def can_add_conclusion(dataset, zone, subject, region=None):
 @summary.app_template_global("can_select_MS")
 def can_select_MS():
     return admin_perm.can() or sta_perm.can() or assessor_perm.can()
-
-
-def can_touch(assessment):
-    if current_user.is_anonymous and not EU_ASSESSMENT_MODE:
-        return False
-    if not assessment:
-        return (
-            EU_ASSESSMENT_MODE
-            or admin_perm.can()
-            or assessor_perm.can()
-            or (sta_perm.can() and not consultation_ended())
-        )
-    return (
-        EU_ASSESSMENT_MODE
-        or admin_perm.can()
-        or assessor_perm.can()
-        or (
-            assessment.user == current_user
-            and not sta_cannot_change()
-            and not assessor_cannot_change()
-        )
-    )
 
 
 def must_edit_ref(assessment):

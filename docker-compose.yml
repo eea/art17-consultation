@@ -26,3 +26,7 @@ services:
     volumes:
     - psqldata:/var/lib/postgresql/data
     - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+volumes:
+  psqldata:
+    driver: local

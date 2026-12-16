@@ -6,4 +6,5 @@
   </div>
 </form>
 
+{# CKEditor 4 uses inline event handlers (Content-Security-Policy) #}{{ allow_inline_scripts() }}
 <script type=text/javascript src="{{ url_for('static', filename='ckeditor/ckeditor.js') }}"></script>

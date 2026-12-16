@@ -5,10 +5,10 @@
       <div class="extra-padding">
         <p class="br width-600 margin-small">
           {% if s_type %}
-            </br><span class="bold">Occurrence:</span> {{ s_type|safe }}
+            </br><span class="bold">Occurrence:</span> {{ s_type }}
           {% endif %}
           {% if s_name %}
-            <br><span class="bold">Scientific name used in original MS report:</span> "{{ s_name|safe }}"
+            <br><span class="bold">Scientific name used in original MS report:</span> "{{ s_name }}"
           {% endif %}
           {% if row.envelope_text %}
             <br> {{ row.envelope_text|format_envelope_text|safe }}

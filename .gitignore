@@ -22,3 +22,9 @@ docker-compose.override.yml
 
 art17/static/factsheets
 art17/static/maps
+# test/run-tests.sh reports, Jenkins workspace
+test-reports/
+.coverage
+htmlcov/
+.docker/
+image.tar

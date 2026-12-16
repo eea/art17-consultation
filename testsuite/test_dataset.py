@@ -2,7 +2,7 @@ import pytest
 
 from art17 import models
 
-from .conftest import get_request_params
+from .conftest import create_user, get_request_params
 from .factories import (
     CommentFactory,
     EtcDataHabitattypeAutomaticAssessmentFactory,
@@ -263,6 +263,8 @@ def test_get_subject_details(client, set_auth, dataset_app):
 
 
 def test_unread_comments_species(client, set_auth, dataset_app):
+    # a stakeholder's assessment: everybody sees its comments counter
+    create_user("someuser", ["stakeholder"])
     dataset_2006 = models.Dataset.query.filter_by(schema="2006").first()
     dataset_2012 = models.Dataset.query.filter_by(schema="2012").first()
     CommentFactory(
@@ -306,6 +308,8 @@ def test_unread_comments_species(client, set_auth, dataset_app):
 
 
 def test_unread_comments_habitat(client, set_auth, dataset_app):
+    # a stakeholder's assessment: everybody sees its comments counter
+    create_user("someuser", ["stakeholder"])
     dataset_2006 = models.Dataset.query.filter_by(schema="2006").first()
     dataset_2012 = models.Dataset.query.filter_by(schema="2012").first()
     HabitatCommentFactory(

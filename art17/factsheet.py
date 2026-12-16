@@ -4,13 +4,14 @@ from collections import OrderedDict
 import httpx
 
 # import requests
+from markupsafe import Markup
 from flask import Blueprint
 from flask import current_app as app
 from flask import render_template, request, url_for
 from flask.cli import AppGroup
 from flask.views import MethodView
 from path import Path
-from sqlalchemy import and_
+from sqlalchemy import and_, text
 from sqlalchemy.sql import func, or_
 
 from art17.common import admin_perm
@@ -156,31 +157,37 @@ class FactSheet(MethodView):
             dataset_id=period, subject=subject
         ).order_by(self.model_cls.region, self.model_cls.eu_country_code)
 
+    def query(self, sql, **params):
+        """Rows (as mappings) of a query on the factsheet database; the
+        values (subject...) are bound parameters, never part of the SQL."""
+        with self.engine.connect() as conn:
+            return [row._mapping for row in conn.execute(text(sql), params)]
+
     def get_pressures(self, subject, pressure_type):
         if not self.engine:
             return []
-        result = self.engine.execute(
+        result = self.query(
             THREATS_QUERY.format(
-                subject=subject,
-                pressure_type=pressure_type,
                 checklist_table=self.checklist_table,
                 regions_MS_table=self.regions_MS_table,
                 join_column=self.join_column,
                 regionhash_column=self.regionhash_column,
                 subject_column=self.subject_column,
-            )
+            ),
+            subject=subject,
+            pressure_type=pressure_type,
         )
-        return [dict(row.items()) for row in result]
+        return [dict(row) for row in result]
 
     def get_coverage(self, subject):
         if not self.engine:
             return {}
-        result = self.engine.execute(
+        result = self.query(
             self.coverage_query.format(
-                subject=subject,
                 join_column=self.join_column,
                 subject_column=self.subject_column,
-            )
+            ),
+            subject=subject,
         )
         coverage = OrderedDict()
         regions = []
@@ -194,16 +201,16 @@ class FactSheet(MethodView):
     def get_measures(self, subject):
         if not self.engine:
             return {}
-        return self.engine.execute(
+        return self.query(
             MEASURES_QUERY.format(
-                subject=subject,
                 checklist_table=self.checklist_table,
                 regions_MS_table=self.regions_MS_table,
                 join_column=self.join_column,
                 regionhash_column=self.regionhash_column,
                 subject_column=self.subject_column,
                 extra=self.extra_condition,
-            )
+            ),
+            subject=subject,
         )
 
     def get_url(self, subject, period):
@@ -242,7 +249,7 @@ class FactSheet(MethodView):
             subject=subject, dataset_id=period
         ).first()
         self.engine = (
-            db.get_engine(app, "factsheet")
+            db.engines["factsheet"]
             if app.config["SQLALCHEMY_BINDS"]
             and app.config["SQLALCHEMY_BINDS"].get("factsheet")
             else None
@@ -328,7 +335,7 @@ class SpeciesFactSheet(FactSheet, SpeciesMixin):
     regionhash_column = "species_regionhash"
     coverage_query = COVERAGE_QUERY_SPECIES
     summary_view = "summary.species-summary"
-    extra_condition = "AND UPPER(RS3.annex_II) like 'Y%%'"
+    extra_condition = "AND UPPER(RS3.annex_II) like 'Y%'"
     url_base = ".factsheet-species"
     header_endpoint = "factsheet.species-header"
 
@@ -345,15 +352,15 @@ class SpeciesFactSheet(FactSheet, SpeciesMixin):
     def get_has_n2k(self):
         if not all((self.engine, self.assessment)):
             return True
-        result = self.engine.execute(N2K_QUERY.format(subject=self.assessment.subject))
-        row = result and result.first()
+        result = self.query(N2K_QUERY, subject=self.assessment.subject)
+        row = result[0] if result else None
         return row and row["cond"] > 0
 
     def get_map_speciescode(self):
         if not all((self.engine, self.assessment)):
             return True
-        result = self.engine.execute(MAP_QUERY.format(subject=self.assessment.subject))
-        row = result and result.first()
+        result = self.query(MAP_QUERY, subject=self.assessment.subject)
+        row = result[0] if result else None
         return row and row["code"]
 
     def get_context_data(self, **kwargs):
@@ -371,10 +378,8 @@ class SpeciesFactSheet(FactSheet, SpeciesMixin):
     def get_annexes(self):
         if not all((self.assessment, self.engine)):
             return ""
-        result = self.engine.execute(
-            ANNEX_QUERY.format(subject=self.assessment.subject)
-        )
-        row = result and result.first() or ""
+        result = self.query(ANNEX_QUERY, subject=self.assessment.subject)
+        row = result[0].values() if result else []
         return ", ".join(filter(bool, row))
 
     def get_manual_objects(self, period, subject):
@@ -467,14 +472,14 @@ class FactSheetHeader(MethodView):
 class SpeciesHeader(SpeciesMixin, FactSheetHeader):
     def get_context_data(self, **kwargs):
         context = super(SpeciesHeader, self).get_context_data(**kwargs)
-        context["subject"] = "<em>{}</em>".format(context["subject"])
+        context["subject"] = Markup("<em>{}</em>").format(context["subject"])
         return context
 
 
 class HabitatHeader(HabitatMixin, FactSheetHeader):
     def get_context_data(self, **kwargs):
         context = super(HabitatHeader, self).get_context_data(**kwargs)
-        context["subject"] = "{} <em>{}</em>".format(
+        context["subject"] = Markup("{} <em>{}</em>").format(
             context["subject"], self.assessment.lu_factsheets.nameheader
         )
         return context

@@ -33,6 +33,7 @@ from art17.models import (
     WikiTrailChange,
     db,
 )
+from art17.summary.permissions import can_view_audit_trail
 from instance.settings import EU_ASSESSMENT_MODE
 
 wiki = Blueprint("wiki", __name__)
@@ -163,6 +164,9 @@ def can_add_comment(comments, revisions, dataset):
 
 @wiki.app_template_global("can_edit_comment")
 def can_edit_comment(comment):
+    dataset = db.session.get(Dataset, comment.dataset_id)
+    if not dataset or dataset.is_readonly:
+        return False
     if (
         current_user == comment.author
         and not comment.deleted
@@ -317,6 +321,17 @@ class AuditTrailSection(CommonSection):
         return context
 
 
+def check_audit_trail_access(section, dataset):
+    """The audit trail is not public before the consultation (the same rule
+    as the link on the summary page)."""
+    if not isinstance(section, AuditTrailSection):
+        return
+    if admin_perm.can() or assessor_perm.can():
+        return
+    if not dataset or not can_view_audit_trail(dataset):
+        raise PermissionDenied
+
+
 class WikiView(views.View):
     methods = ["GET", "POST"]
     wiki_form_cls = WikiEditForm
@@ -327,11 +342,16 @@ class WikiView(views.View):
         self.section = section()
 
     def process_post_request(self):
+        dataset = db.session.get(Dataset, request.args.get("period"))
+        if not (can_manage_revisions() and can_edit_page(dataset)):
+            raise PermissionDenied
         form = RevisedForm(request.form)
         if not form.validate():
             flash("Something went wrong.")
             return False
         wiki_change = self.section.get_wiki_changes().filter_by(active=True).first()
+        if wiki_change is None:
+            abort(404)
         wiki_change.revised = form.revised.data
         wiki_change.editor = current_user.id
         db.session.commit()
@@ -347,6 +367,7 @@ class WikiView(views.View):
         self.section.set_attrs(page)
 
         context = self.section.get_context()
+        check_audit_trail_access(self.section, context.get("dataset"))
         context.update(self.get_context())
 
         if request.method == "POST":
@@ -371,6 +392,7 @@ class MergedRegionsView(views.View):
             rq["period"] = int(rq["period"])
         except ValueError:
             abort(404)
+        check_audit_trail_access(self.section, db.session.get(Dataset, rq["period"]))
 
         wikis = self.section.wiki_cls.query.filter(
             getattr(self.section.wiki_cls, self.section.subject_field) == rq["subject"],
@@ -526,6 +548,8 @@ class EditComment(WikiView):
         comment = self.section.wiki_comment_cls.query.filter_by(
             id=comment_id
         ).first_or_404()
+        if not can_edit_comment(comment):
+            raise PermissionDenied
 
         wiki_edit_cmnt_form = self.cmnt_form_cls()
         wiki_edit_cmnt_form.comment.process_data(comment.comment)
@@ -534,7 +558,7 @@ class EditComment(WikiView):
 
 
 class ManageComment(WikiView):
-    methods = ["GET"]
+    methods = ["POST"]
 
     def dispatch_request(self, page):
         try:
@@ -546,7 +570,7 @@ class ManageComment(WikiView):
             raise PermissionDenied
         comment_id = request.args.get("comment_id")
         comment = self.section.wiki_comment_cls.query.filter_by(
-            id=comment_id
+            id=comment_id, dataset_id=period
         ).first_or_404()
 
         toggle = request.args.get("toggle")
@@ -554,7 +578,7 @@ class ManageComment(WikiView):
             if (
                 comment.author != current_user
                 or sta_cannot_change()
-                or assessor_cannot_change
+                or assessor_cannot_change()
             ):
                 raise PermissionDenied
             if comment.deleted is None:

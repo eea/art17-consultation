@@ -86,7 +86,7 @@
             {% set title="Scientific name used in original MS report if different than recommended: "
             + row.speciesname or row.assessment_speciesname or '' %}
           {% else %}
-            {% set title = row.subject | safe %}
+            {% set title = row.subject %}
           {% endif %}
 
           {% set qa_errors = record_errors(row) %}

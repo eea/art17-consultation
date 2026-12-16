@@ -1,2 +1,56 @@
+.git*
+.dockerignore
+Dockerfile
+Jenkinsfile
+docker-compose*.yml
+docker-compose*.example
+test/
+.trivyignore
+.DS_Store
+.idea
+.vscode
+.claude
+.claude-specs
+.pytest_cache
+.coverage
+htmlcov/
+.cache/
+**/__pycache__
+*.pyc
+*.log
+
+# local data: database dumps, imports, exports (personal data)
+*.sql
+*.sq
+*.csv
+*.xlsx
+*.docx
+production_data/
+test_data/
+use/
+logs/
+uploads/
+docker/*.env
+docker/*.sql
+docker/nginx*
+deploy/
+contrib/
+help_new_period.txt
+help_permissions
+*.example
+
+# generated at build time (or links to the data volumes)
 art17/static/maps
 art17/static/factsheets
+art17/static/gen/
+art17/static/.webassets-cache
+docs/_build/
+
+# Jenkins workspace: the per-build docker login (DOCKER_CONFIG), it holds
+# the registry credentials and must never be copied into an image
+.docker/
+# Jenkins workspace: reports and scan/sonar files
+test-reports/
+image.tar
+set_tags_result
+.scannerwork/

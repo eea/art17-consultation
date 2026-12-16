@@ -7,13 +7,13 @@
         <p class="br width-600 margin-small">
           {% if s_name %}
             Scientific name used in original MS report if different than
-            recommended: "{{ s_name|safe }}"<br/>
+            recommended: "{{ s_name }}"<br/>
           {% endif %}
           {% if s_info %}
             {{ s_info|format_info|safe }}</br>
           {% endif %}
           {% if s_type %}
-            </br>Presence status in the reported check-list: {{ s_type|safe }}
+            </br>Presence status in the reported check-list: {{ s_type }}
           {% endif %}
         </p>
         {% if not row.is_assesm %}

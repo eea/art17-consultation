@@ -161,7 +161,7 @@ def test_non_auth_view(app, setup, client, request_args, search_text):
             {"text": "Test edit comment."},
         ),
         (
-            "get",
+            "post",
             [
                 "/species/summary/datasheet/manage_comment/",
                 {"comment_id": 1, "toggle": "read", "period": "6"},
@@ -187,7 +187,7 @@ def test_perms(app, setup, set_auth, client, request_type, request_args, post_pa
     [
         # Test (un-)deleting someone else's comment
         (
-            "get",
+            "post",
             [
                 "/species/summary/datasheet/manage_comment/",
                 {"comment_id": 1, "toggle": "del", "period": "6"},
@@ -196,7 +196,7 @@ def test_perms(app, setup, set_auth, client, request_type, request_args, post_pa
         ),
         # Test marking as (un-)read current user's comment
         (
-            "get",
+            "post",
             [
                 "/species/summary/datasheet/manage_comment/",
                 {"comment_id": 2, "toggle": "read", "period": "6"},
@@ -384,9 +384,10 @@ def test_toggle_del(app, setup, set_auth, client):
     set_user("testuser")
     force_login(client, testuser.fs_uniquifier)
     initial_value = get_instance(WikiComment, id=1).deleted or 0
-    client.get(
-        "/species/summary/datasheet/manage_comment/",
-        {"comment_id": 1, "toggle": "del", "period": "6"},
+    client.post(
+        "/species/summary/datasheet/manage_comment/"
+        "?comment_id=1&toggle=del&period=6",
+        expect_errors=True,
     )
     assert get_instance(WikiComment, id=1).deleted == 1 - initial_value
 
@@ -404,9 +405,10 @@ def test_toggle_read(app, setup, set_auth, client):
         )
 
     initial_value = get_value()
-    client.get(
-        "/species/summary/datasheet/manage_comment/",
-        {"comment_id": 1, "toggle": "read", "period": "6"},
+    client.post(
+        "/species/summary/datasheet/manage_comment/"
+        "?comment_id=1&toggle=read&period=6",
+        expect_errors=True,
     )
     assert get_value() is not initial_value
 

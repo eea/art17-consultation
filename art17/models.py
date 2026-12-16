@@ -1,5 +1,8 @@
 # coding: utf-8
+import uuid
+
 import ldap
+import sqlalchemy
 from flask import current_app as app
 from flask_security import RoleMixin, UserMixin
 from flask_sqlalchemy import SQLAlchemy
@@ -18,6 +21,7 @@ from sqlalchemy import (
     func,
     or_,
 )
+from sqlalchemy import text as sql_text
 from sqlalchemy.dialects.postgresql import TIMESTAMP
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import relationship
@@ -1176,7 +1180,7 @@ class PhotoHabitat(Base):
     location = Column(String(64))
     content_type = Column(String(32))
     picture_date = Column(
-        TIMESTAMP(timezone=True), nullable=False, server_default="CURRENT_TIMESTAMP"
+        TIMESTAMP(timezone=True), nullable=False, server_default=sql_text("CURRENT_TIMESTAMP")
     )
     picture_data = Column(LargeBinary)
     thumbnail = Column(LargeBinary)
@@ -1235,7 +1239,8 @@ class RegisteredUser(Base, UserMixin):
     qualification = Column(String(255))
     account_date = Column(String(100), nullable=False)
     show_assessment = Column(Boolean, nullable=False, default=True)
-    active = Column(Boolean)
+    # unticked by an admin: the user cannot log in and is logged out
+    active = Column(Boolean, nullable=False, default=True, server_default=sql_text("true"))
     confirmed_at = db.Column(TIMESTAMP(timezone=True))
     is_ldap = db.Column(Boolean, nullable=False, default=False)
     roles = db.relationship(
@@ -1265,18 +1270,40 @@ class RegisteredUser(Base, UserMixin):
     def is_authenticated(self):
         return True
 
+    @property
     def is_active(self):
-        return True
+        return bool(self.active)
 
     @property
     def is_anonymous(self):
         return False
 
     def get_id(self):
-        return str(self.id)
+        # Kept in the session cookie. It changes when the password changes or
+        # the account is deactivated, which ends the user's other sessions.
+        return self.fs_uniquifier
+
+    def rotate_session_id(self):
+        self.fs_uniquifier = uuid.uuid4().hex
 
     def __str__(self):
         return self.name or self.id
+
+
+def _persistent(target):
+    return sqlalchemy.inspect(target).persistent
+
+
+@sqlalchemy.event.listens_for(RegisteredUser.password, "set", active_history=True)
+def _password_changed(target, value, oldvalue, initiator):
+    if _persistent(target) and value != oldvalue:
+        target.rotate_session_id()
+
+
+@sqlalchemy.event.listens_for(RegisteredUser.active, "set", active_history=True)
+def _active_changed(target, value, oldvalue, initiator):
+    if _persistent(target) and not value and oldvalue:
+        target.rotate_session_id()
 
 
 class Role(Base, RoleMixin):
@@ -1460,7 +1487,7 @@ class WikiChange(Base):
     editor = Column(String(60), nullable=False)
     revised = Column(Boolean)
     changed = Column(
-        TIMESTAMP(timezone=True), nullable=False, server_default="CURRENT_TIMESTAMP"
+        TIMESTAMP(timezone=True), nullable=False, server_default=sql_text("CURRENT_TIMESTAMP")
     )
     active = Column(Boolean, default=False)
     dataset_id = Column("ext_dataset_id", ForeignKey("datasets.id"), nullable=False)
@@ -1493,7 +1520,7 @@ class WikiComment(Base):
     deleted = Column(Boolean)
     posted = Column(
         TIMESTAMP(timezone=True),
-        server_default="CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+        server_default=sql_text("CURRENT_TIMESTAMP"),
     )
     dataset_id = Column("ext_dataset_id", ForeignKey("datasets.id"), nullable=False)
 
@@ -1550,7 +1577,7 @@ class WikiTrailChange(Base):
     body = Column(Text)
     editor = Column(String(60), nullable=False)
     changed = Column(
-        TIMESTAMP(timezone=True), nullable=False, server_default="CURRENT_TIMESTAMP"
+        TIMESTAMP(timezone=True), nullable=False, server_default=sql_text("CURRENT_TIMESTAMP")
     )
     active = Column(Boolean, default=False)
     dataset_id = Column(
@@ -1578,7 +1605,7 @@ class WikiTrailComment(Base):
     deleted = Column(Boolean)
     posted = Column(
         TIMESTAMP(timezone=True),
-        server_default="CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+        server_default=sql_text("CURRENT_TIMESTAMP"),
     )
 
     dataset_id = Column("ext_dataset_id", ForeignKey("datasets.id"), nullable=False)

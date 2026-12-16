@@ -51,7 +51,7 @@ def setup(app):
             "",
         ),
         (
-            "get",
+            "post",
             [
                 "/species/comments/6/Canis lupus/BOR/someuser/",
                 {"MS": "EU27", "toggle": 1, "read": False},
@@ -63,7 +63,7 @@ def setup(app):
             "",
         ),
         (
-            "get",
+            "post",
             [
                 "/species/comments/6/Canis lupus/BOR/someuser/",
                 {"MS": "EU27", "delete": 1, "deleted": 0},
@@ -97,7 +97,7 @@ def setup(app):
             "'I can edit this comment!' in resp.html.text",
         ),
         (
-            "get",
+            "post",
             [
                 "/species/comments/6/Canis lupus/BOR/someuser/",
                 {"MS": "EU27", "toggle": 1, "read": False},
@@ -110,7 +110,7 @@ def setup(app):
         ),
         ##########
         (
-            "get",
+            "post",
             [
                 "/species/comments/6/Canis lupus/BOR/someuser/",
                 {"MS": "EU27", "delete": 1, "deleted": 0},
@@ -118,7 +118,7 @@ def setup(app):
             {},
             ["testuser"],
             False,
-            200,
+            302,
             "'Undelete' in resp.html.text",
         ),
         # User that didn't post any comments
@@ -144,7 +144,7 @@ def setup(app):
             "",
         ),
         (
-            "get",
+            "post",
             [
                 "/species/comments/6/Canis lupus/BOR/someuser/",
                 {"MS": "EU27", "toggle": 1, "read": False},
@@ -152,11 +152,11 @@ def setup(app):
             {},
             ["newuser"],
             False,
-            200,
+            302,
             "'Mark as unread' in resp.html.text",
         ),
         (
-            "get",
+            "post",
             [
                 "/species/comments/6/Canis lupus/BOR/someuser/",
                 {"MS": "EU27", "delete": 1, "deleted": 0},
@@ -169,7 +169,7 @@ def setup(app):
         ),
         # User with admin role
         (
-            "get",
+            "post",
             [
                 "/species/comments/6/Canis lupus/BOR/someuser/",
                 {"MS": "EU27", "delete": 1, "deleted": 0},
@@ -177,7 +177,7 @@ def setup(app):
             {},
             ["adminuser", ["admin"]],
             False,
-            200,
+            302,
             "'Undelete' in resp.html.text",
         ),
         # Habitat
@@ -209,7 +209,7 @@ def setup(app):
             "",
         ),
         (
-            "get",
+            "post",
             [
                 "/habitat/comments/6/1110/MATL/someuser/",
                 {"MS": "EU27", "toggle": 1, "read": False},
@@ -221,7 +221,7 @@ def setup(app):
             "",
         ),
         (
-            "get",
+            "post",
             [
                 "/habitat/comments/6/1110/MATL/someuser/",
                 {"MS": "EU27", "delete": 1, "deleted": 0},
@@ -260,7 +260,7 @@ def setup(app):
             "'I can edit this comment!' in resp.html.text",
         ),
         (
-            "get",
+            "post",
             [
                 "/habitat/comments/6/1110/MATL/someuser/",
                 {"MS": "EU27", "toggle": 1, "read": False},
@@ -272,7 +272,7 @@ def setup(app):
             "",
         ),
         (
-            "get",
+            "post",
             [
                 "/habitat/comments/6/1110/MATL/someuser/",
                 {"MS": "EU27", "delete": 1, "deleted": 0},
@@ -280,7 +280,7 @@ def setup(app):
             {},
             ["testuser"],
             False,
-            200,
+            302,
             "'Undelete' in resp.html.text",
         ),
         # User that didn't post any comments
@@ -311,7 +311,7 @@ def setup(app):
             "",
         ),
         (
-            "get",
+            "post",
             [
                 "/habitat/comments/6/1110/MATL/someuser/",
                 {"MS": "EU27", "toggle": 1, "read": False},
@@ -319,11 +319,11 @@ def setup(app):
             {},
             ["newuser"],
             False,
-            200,
+            302,
             "'Mark as unread' in resp.html.text",
         ),
         (
-            "get",
+            "post",
             [
                 "/habitat/comments/6/1110/MATL/someuser/",
                 {"MS": "EU27", "delete": 1, "deleted": 0},
@@ -336,7 +336,7 @@ def setup(app):
         ),
         # User with admin role
         (
-            "get",
+            "post",
             [
                 "/habitat/comments/6/1110/MATL/someuser/",
                 {"MS": "EU27", "delete": 1, "deleted": 0},
@@ -344,7 +344,7 @@ def setup(app):
             {},
             ["adminuser", ["admin"]],
             False,
-            200,
+            302,
             "'Undelete' in resp.html.text",
         ),
     ],
@@ -362,13 +362,16 @@ def test_comments(
     status_code,
     assert_condition,
 ):
-    user_obj = create_user("testuser")
+    # registered users get the stakeholder role; the assessment is a
+    # stakeholder's (its comments can be read by everybody)
+    create_user("someuser", ["stakeholder"])
+    user_obj = create_user("testuser", ["stakeholder"])
     if user:
         if user[0] != "testuser":
             if len(user) > 1:
                 roles = user[1]
             else:
-                roles = []
+                roles = ["stakeholder"]
             user_obj = create_user(user[0], roles)
         force_login(client, user_obj.fs_uniquifier)
 

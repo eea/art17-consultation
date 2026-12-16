@@ -15,7 +15,7 @@ from flask_security.forms import (
 from flask_wtf import FlaskForm
 from werkzeug.local import LocalProxy
 from wtforms import BooleanField, StringField, ValidationError
-from wtforms.validators import Email, DataRequired, Length
+from wtforms.validators import DataRequired, Email, Length, Regexp
 
 from art17.auth.common import check_dates, get_ldap_user_info
 from art17.auth.forms import Art17RegisterFormBase, CustomEmailStringField
@@ -121,6 +121,11 @@ class Art17LocalRegisterForm(Art17RegisterFormBase, ConfirmRegisterForm, FlaskFo
         validators=[
             DataRequired("User ID is required"),
             Length(max=50, message="User ID cannot exceed 50 characters"),
+            # usernames are shown and used in URLs
+            Regexp(
+                r"^[A-Za-z0-9._@-]+$",
+                message="The username can contain only letters, digits and . _ @ -",
+            ),
             check_duplicate_with_local_db,
             check_duplicate_with_ldap,
         ],

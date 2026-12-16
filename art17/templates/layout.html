@@ -14,7 +14,8 @@
       <div class="login">
         {% if current_user.is_authenticated %}
 
-          <a id="loginlink" href="{{ url_for('auth.logout') }}">Log out</a>
+          {# a POST (see main.js); without JavaScript: a confirmation page #}
+          <a id="loginlink" class="post-link" href="{{ url_for('auth.logout') }}">Log out</a>
           <span id="profilelink">You are logged in as <b>{{ current_user.id }}</b></span>
         {% else %}
           <a id="loginlink" href="{{ url_for('auth.login') }}">Log in</a>
@@ -27,7 +28,7 @@
       <div class="modal">
         <iframe frameborder="0" width="100%" height="100%"></iframe>
       </div>
-      <button onclick='closeModal()' class="close">Close <i class="fa fa-times"></i></button>
+      <button type="button" class="close js-close-modal">Close <i class="fa fa-times"></i></button>
     </div>
 
     <div class="breadcrumbs">
@@ -41,7 +42,7 @@
       {% endblock %}
     </div>
 
-    <script>$('body').addClass('fullscreen')</script>
+    <script nonce="{{ csp_nonce() }}">$('body').addClass('fullscreen')</script>
 
 {% include 'flash_messages.html' %}
 {% block scripts %} {% endblock %}

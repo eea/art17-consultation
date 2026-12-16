@@ -3,6 +3,7 @@ from datetime import date
 from urllib.parse import urlparse
 
 import flask
+from markupsafe import Markup, escape
 from flask_principal import Permission, RoleNeed
 
 from art17.dataset import CONVERTER_URLS
@@ -437,7 +438,7 @@ def get_title_for_species_country_2024(row):
     s_name = row.speciesname or ""
     s_info = ""
     if s_info:
-        s_info = s_info.strip().replace("\n", "<br/>")
+        s_info = Markup(str(escape(s_info.strip())).replace("\n", "<br/>"))
     # now the species type is stored in presence_new field
     # so we need to use it to get the species type details
     # from EtcDicSpeciesType
@@ -469,8 +470,8 @@ def get_title_for_species_country(row):
             else row.species_type
         )
     if s_info:
-        s_info = "Information provided in the field 2.8.2: " + s_info.replace(
-            "\n", "<br/>"
+        s_info = Markup("Information provided in the field 2.8.2: ") + Markup(
+            str(escape(s_info)).replace("\n", "<br/>")
         )
     return s_name, s_info, s_type
 
@@ -504,8 +505,8 @@ def get_title_for_habitat_country(row):
             else row.habitattype_type
         )
     if s_info:
-        s_info = "Information provided in the field 2.7.5: " + s_info.replace(
-            "\n", "<br/>"
+        s_info = Markup("Information provided in the field 2.7.5: ") + Markup(
+            str(escape(s_info)).replace("\n", "<br/>")
         )
     return s_name, s_info, s_type
 
@@ -594,9 +595,15 @@ def homepage():
 
 @common.route("/_crashme", methods=["GET", "POST"])
 def crashme():
+    """Test page for the error reporting (Sentry), only with DEBUG on."""
+    if not flask.current_app.debug:
+        flask.abort(404)
     if flask.request.method == "POST":
         raise RuntimeError("Crashing as requested")
-    return '<form method="post"><button type="submit">crash</button></form>'
+    return flask.render_template_string(
+        '<form method="post"><input type="hidden" name="csrf_token" '
+        'value="{{ csrf_token() }}"><button type="submit">crash</button></form>'
+    )
 
 
 @common.route("/_ping")
