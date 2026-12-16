@@ -7,16 +7,15 @@
         var vars = {};
 
         var valuePairs = document.location.search.substring(1).split('&');
-        for (var i in valuePairs) {
-          var valuePair = valuePairs[i].split('=', 2);
+        for (const pair of valuePairs) {
+          const valuePair = pair.split('=', 2);
           vars[valuePair[0]] = decodeURIComponent(valuePair[1]);
         }
         var replaceClasses = ['frompage','topage','page','webpage','section','subsection','subsubsection'];
 
-        for (var i in replaceClasses) {
-          var hits = document.getElementsByClassName(replaceClasses[i]);
-          for (var j = 0; j < hits.length; j++) {
-            hits[j].textContent = vars[replaceClasses[i]];
+        for (const name of replaceClasses) {
+          for (const hit of document.getElementsByClassName(name)) {
+            hit.textContent = vars[name];
           }
         }
       }
@@ -26,7 +25,7 @@
   </head>
   <body style="border:0; margin: 0px;font-family: sans-serif;font-size: 9pt;">
     <div style="width: 20%;">
-      <hr noshade="noshade" color="#000000" size="1">
+      <hr style="border: 0; border-top: 1px solid #000;">
       Page <span class="page"></span>
     </div>
   </body>

@@ -11,7 +11,7 @@ $(function () {
         }
     ).toArray();
 
-    if (predefined.indexOf(ms.val()) !== -1) {
+    if (predefined.includes(ms.val())) {
        country_select.val(ms.val());
     }
     else {

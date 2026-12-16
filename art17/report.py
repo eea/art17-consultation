@@ -87,7 +87,7 @@ class Report(views.View):
         filter_args = {}
         if not group:
             return
-        if period == "1":
+        if str(period) == "1":
             # the 2006 data has the group names in lower case
             group_2006 = group.lower().replace("sclerophilus", "sclerophyllous")
             if group_2006 in HABITAT_GROUPS_2006:
@@ -133,7 +133,7 @@ class HabitatReport(HabitatMixin, Report):
         }
 
 
-@report.route("/species/report/regions", endpoint="species-report-regions")
+@report.route("/species/report/regions", endpoint="species-report-regions", methods=["GET"])
 def species_regions():
     try:
         period = int(request.args.get("period", ""))
@@ -147,7 +147,7 @@ def species_regions():
     return jsonify([list(row) for row in data])
 
 
-@report.route("/species/report/countries", endpoint="species-report-countries")
+@report.route("/species/report/countries", endpoint="species-report-countries", methods=["GET"])
 def species_countries():
     try:
         period = int(request.args.get("period", ""))
@@ -157,7 +157,7 @@ def species_countries():
     return jsonify([list(row) for row in data])
 
 
-@report.route("/habitat/report/regions", endpoint="habitat-report-regions")
+@report.route("/habitat/report/regions", endpoint="habitat-report-regions", methods=["GET"])
 def habitat_regions():
     try:
         period = int(request.args.get("period", ""))
@@ -171,7 +171,7 @@ def habitat_regions():
     return jsonify([list(row) for row in data])
 
 
-@report.route("/habitat/report/countries", endpoint="habitat-report-countries")
+@report.route("/habitat/report/countries", endpoint="habitat-report-countries", methods=["GET"])
 def habitat_countries():
     try:
         period = int(request.args.get("period", ""))

@@ -1,22 +1,22 @@
 <form id="filterform" class="form box box-small inline-block" name="filterform" method="get">
 
   <div class="box-col width-180">
-    <label>{{ summary_filter_form.period.label }}</label>
+    {{ summary_filter_form.period.label }}
     {{ summary_filter_form.period(class="select2-period") }}
   </div>
 
   <div class="box-col width-180">
-    <label>{{ summary_filter_form.group.label }}</label>
+    {{ summary_filter_form.group.label }}
     {{ summary_filter_form.group(class="select2-group", **{'data-href': groups_url}) }}
   </div>
 
   <div class="box-col width-240">
-    <label>{{ summary_filter_form.subject.label }}</label>
+    {{ summary_filter_form.subject.label }}
     {{ summary_filter_form.subject(class="select2-subject",**{'data-href': subjects_url}) }}
   </div>
 
   <div class="box-col width-180">
-    <label>{{ summary_filter_form.region.label }}</label>
+    {{ summary_filter_form.region.label }}
     {{ summary_filter_form.region(class="select2-region", **{'data-href': regions_url}) }}
   </div>
 

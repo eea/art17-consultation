@@ -10,7 +10,7 @@
 <tr class="form_row" id="theform">
   <td></td>
 
-  {% if can_select_MS() %}
+  {% if can_select_ms() %}
     <td {% if form.MS.errors %}class="form-error-td"{% endif %}>
       {{ form.MS() }}
     </td>
@@ -263,7 +263,7 @@
   <tr class="form_row">
     <td colspan="{{ colspan_all - 1 }}" class="form-error-msg regular">
       Errors:
-        {{ form.all_errors()|safe }}
+        {{ form.all_errors() }}
     </td>
   </tr>
   {% endif %}

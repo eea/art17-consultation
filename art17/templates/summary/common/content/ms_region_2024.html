@@ -11,7 +11,7 @@
             <br><span class="bold">Scientific name used in original MS report:</span> "{{ s_name }}"
           {% endif %}
           {% if row.envelope_text %}
-            <br> {{ row.envelope_text|format_envelope_text|safe }}
+            <br> {{ row.envelope_text|format_envelope_text }}
           {% endif %}
         </p>
       </div>

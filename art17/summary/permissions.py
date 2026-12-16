@@ -206,8 +206,8 @@ def can_add_conclusion(dataset, zone, subject, region=None):
     return can_add, warning_message
 
 
-@summary.app_template_global("can_select_MS")
-def can_select_MS():
+@summary.app_template_global("can_select_ms")
+def can_select_ms():
     return admin_perm.can() or sta_perm.can() or assessor_perm.can()
 
 

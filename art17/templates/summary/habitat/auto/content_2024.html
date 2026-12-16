@@ -13,17 +13,17 @@
 <!-- Range -->
 
 <td class="number border_left text-center">
-  {{ row.range_surface_area|parse_semicolon|str2num('')|safe }}
+  {{ row.range_surface_area|parse_semicolon|str2num('') }}
 </td>
 
 {% set range = row.percentage_range_surface_area or row.conclusion_range %}
 {% if row.assessment_method == '0' or row.assessment_method ==  'method1' %}
   <td class="{{ CONCLUSION_CLASSES[row.conclusion_range] }}">
-    <span class="conclusion">{{ row.conclusion_range|parse_semicolon|str2num('')|safe }}</span>
+    <span class="conclusion">{{ row.conclusion_range|parse_semicolon|str2num('') }}</span>
   </td>
 {% elif range %}
   <td class="{{ row.percentage_range_surface_area|colorate }}">
-    <span class="conclusion">{{range|parse_semicolon|str2num('')|safe }}</span>
+    <span class="conclusion">{{range|parse_semicolon|str2num('') }}</span>
   </td>
 {% else %}
  <td></td>
@@ -31,16 +31,16 @@
       
 <td class="center text-center">
   {% if row.assessment_method == 'method1' %}
-    {{ row.percentage_range_trend|parse_semicolon|str2num('')|safe }}
+    {{ row.percentage_range_trend|parse_semicolon|str2num('') }}
   {% endif %}
 </td>
 
 <td class="center text-center">
-  {{ row.complementary_favourable_range|parse_semicolon|str2num('')|safe }}
+  {{ row.complementary_favourable_range|parse_semicolon|str2num('') }}
 </td>
 
 <td class="center text-center">
-  {{ row.derived_perc_range_FRR|parse_semicolon|str2num('')|safe }}
+  {{ row.derived_perc_range_FRR|parse_semicolon|str2num('') }}
 </td>
 
 
@@ -68,11 +68,11 @@
 {% set area = row.percentage_coverage_surface_area or row.conclusion_area %}
 {% if row.assessment_method == '0' or row.assessment_method ==  'method1' %}
   <td class="{{ CONCLUSION_CLASSES[row.conclusion_area] }}">
-    <span class="conclusion">{{ area|parse_semicolon|str2num('')|safe }}</span>
+    <span class="conclusion">{{ area|parse_semicolon|str2num('') }}</span>
   </td>
 {% elif area %}
   <td class="{{ row.percentage_coverage_surface_area|colorate }}">
-    <span class="conclusion">{{ area|parse_semicolon|str2num('')|safe }}</span>
+    <span class="conclusion">{{ area|parse_semicolon|str2num('') }}</span>
   </td>
 {% else %}
  <td></td>
@@ -80,74 +80,74 @@
 
 <td class="center text-center">
   {% if row.assessment_method == 'method1' %}
-    {{ row.percentage_coverage_trend|parse_semicolon|str2num('')|safe }}
+    {{ row.percentage_coverage_trend|parse_semicolon|str2num('') }}
   {% endif %}
 </td>
 
 <td class="center text-center">
-  {{ row.coverage_trend_magnitude_etc|parse_semicolon|str2num('')|safe }}
+  {{ row.coverage_trend_magnitude_etc|parse_semicolon|str2num('') }}
 </td>
 
 <td class="center text-center">
-  {{ row.complementary_favourable_area|parse_semicolon|str2num('')|safe }}
+  {{ row.complementary_favourable_area|parse_semicolon|str2num('') }}
 </td>
 
 <td class="center border_right text-center">
-  {{ row.derived_perc_area_FRA|parse_semicolon|str2num('')|safe }}
+  {{ row.derived_perc_area_FRA|parse_semicolon|str2num('') }}
 </td>
 
 <!-- Structure and functions -->
 <td class="center text-center">
-  {{ row.hab_condition_good|parse_semicolon|safe }}
+  {{ row.hab_condition_good|parse_semicolon }}
 </td>
 
 <td class="center text-center">
-  {{ row.hab_condition_notgood|parse_semicolon|safe }}
+  {{ row.hab_condition_notgood|parse_semicolon }}
 </td>
 
 <td class="center text-center">
-  {{ row.hab_condition_unknown|parse_semicolon|safe }}
+  {{ row.hab_condition_unknown|parse_semicolon }}
 </td>
 
 {% set hab = row.percentage_structure or row.conclusion_structure %}
 {% if row.assessment_method == '0' or row.assessment_method ==  'method1' %}
   <td class="{{ CONCLUSION_CLASSES[row.conclusion_structure] }}">
-    <span class="conclusion">{{ hab|parse_semicolon|safe }}</span>
+    <span class="conclusion">{{ hab|parse_semicolon }}</span>
   </td>
 {% elif area %}
   <td class="{{ row.percentage_structure|colorate }}">
-    <span class="conclusion">{{ hab|parse_semicolon|safe }}</span>
+    <span class="conclusion">{{ hab|parse_semicolon }}</span>
   </td>
 {% else %}
  <td></td>
 {% endif %}
 
 <td class="center text-center">
-    {{ row.percentage_hab_condition_trend|parse_semicolon|str2num('')|safe }}
+    {{ row.percentage_hab_condition_trend|parse_semicolon|str2num('') }}
 </td>
 
 
 <!-- Future prospects -->
 <td class="center border_left text-center">
-  {{ row.future_range|parse_semicolon|safe }}
+  {{ row.future_range|parse_semicolon }}
 </td>
 
 <td class="center text-center">
-  {{ row.future_area|parse_semicolon|safe }}
+  {{ row.future_area|parse_semicolon }}
 </td>
 
 <td class="center text-center">
-  {{ row.future_structure|parse_semicolon|safe }}
+  {{ row.future_structure|parse_semicolon }}
 </td>
 
 {% set future = row.percentage_future or row.conclusion_future%}
 {% if row.assessment_method == '0' or row.assessment_method ==  'method1' %}
   <td class="{{ CONCLUSION_CLASSES[row.conclusion_future] }} border_right">
-    <span class="conclusion">{{ future|parse_semicolon|safe }}</span>
+    <span class="conclusion">{{ future|parse_semicolon }}</span>
   </td>
 {% elif future %}
   <td class="{{ row.percentage_future|colorate }} border_right">
-    <span class="conclusion">{{ future|parse_semicolon|safe }}</span>
+    <span class="conclusion">{{ future|parse_semicolon }}</span>
   </td>
 {% else %}
  <td class="border_right text-center"></td>
@@ -158,11 +158,11 @@
 {% set overall = row.percentage_assessment or row.conclusion_assessment %}
 {% if row.assessment_method == '0' or row.assessment_method ==  'method1' %}
   <td class="{{ CONCLUSION_CLASSES[row.conclusion_assessment] }}">
-    <span class="conclusion">{{ overall|parse_semicolon|safe }}</span>
+    <span class="conclusion">{{ overall|parse_semicolon }}</span>
   </td>
 {% elif overall %}
   <td class="{{ row.percentage_assessment|colorate }}">
-    <span class="conclusion">{{ overall|parse_semicolon|safe }}</span>
+    <span class="conclusion">{{ overall|parse_semicolon }}</span>
   </td>
 {% else %}
  <td></td>
@@ -171,29 +171,29 @@
 {% set classes=CONCLUSION_CLASSES.get(row.conclusion_assessment_trend, '') %}
 <td class="{{ classes }}">
   {% set percentage = row.percentage_assessment_trend or row.conclusion_assessment_trend %}
-  <span class="conclusion">{{ percentage|parse_semicolon|safe }}</span>
+  <span class="conclusion">{{ percentage|parse_semicolon }}</span>
 </td>
 
 <td class="{{ CONCLUSION_CLASSES[row.conclusion_assessment_prev] }}">
-  <span class="conclusion">{{ row.conclusion_assessment_prev|default('', true)|parse_semicolon|safe }}</span>
+  <span class="conclusion">{{ row.conclusion_assessment_prev|default('', true)|parse_semicolon }}</span>
 </td>
 
 <td class="center text-center">
-  {{ row.conclusion_assessment_trend_prev|parse_semicolon|safe }}
+  {{ row.conclusion_assessment_trend_prev|parse_semicolon }}
 </td>
 
 {% set classes=CONCLUSION_CLASSES.get(row.conclusion_assessment_change, '') %}
 <td class="{{ classes }}">
-  <span class="conclusion">{{ row.percentage_assessment_change|default('', true)|parse_semicolon|safe}}</span>
+  <span class="conclusion">{{ row.percentage_assessment_change|default('', true)|parse_semicolon}}</span>
 </td>
 
 <td class="center border_right text-center">
-  {{ row.percentage_assessment_trend_change|parse_semicolon|safe }}
+  {{ row.percentage_assessment_trend_change|parse_semicolon }}
 </td>
 
 <!-- Distribution area -->
 <td class="text-center">
-  {{ row.distribution_grid_area|parse_semicolon|str2num('')|safe }}
+  {{ row.distribution_grid_area|parse_semicolon|str2num('') }}
 </td>
 
 <td></td>

@@ -1,9 +1,9 @@
 <td class="number border_left">
-  {{ row.population_size|default('', true)|parse_semicolon|safe }}
+  {{ row.population_size|default('', true)|parse_semicolon }}
 </td>
 
 <td class="{{ CONCLUSION_CLASSES[row.conclusion_population] }}">
-  <span class="conclusion">{{ row.percentage_population_mean_size|parse_semicolon|str2num('')|safe }}</span>
+  <span class="conclusion">{{ row.percentage_population_mean_size|parse_semicolon|str2num('') }}</span>
 </td>
 
 <td class="center">
@@ -11,5 +11,5 @@
 </td>
 
 <td class="number border_right">
-  {{ row.complementary_favourable_population|parse_semicolon|str2num('')|safe }}
+  {{ row.complementary_favourable_population|parse_semicolon|str2num('') }}
 </td>

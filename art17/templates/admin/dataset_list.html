@@ -53,37 +53,4 @@
     </li>
     {% endfor %}
   </ul>
-<!-- 
-  <table class="table-list">
-    <thead>
-      <tr class="table-list-header">
-        <th scope="col">ID</th>
-        <th scope="col">name</th>
-        <th scope="col">schema</th>
-        <th scope="col">details</th>
-        <th scope="col"></th>
-      </tr>
-    </thead>
-    <tbody>
-    {% for dataset in datasets %}
-      <tr>
-        <td>{{ dataset.id }}</td>
-        <td>{{ dataset.name }}</td>
-        <td>{{ dataset.schema }}</td>
-        <td>
-          Species:<br/>content: {{ dataset.stats.species_content }},
-        auto: {{ dataset.stats.species_auto }}, manual: {{ dataset.stats.species_manual }}
-          <br/>
-          Habitat:<br/>content: {{ dataset.stats.habitat_content }},
-        auto: {{ dataset.stats.habitat_auto }}, manual: {{ dataset.stats.habitat_manual }}
-        </td>
-        <td>
-          <a href="{{ url_for('.dataset_edit', dataset_id=dataset.id) }}">
-            edit
-          </a>
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table> -->
 {% endblock content %}

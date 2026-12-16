@@ -337,7 +337,7 @@ def population_ref(row):
     return content % (population_q, str2num(population, ""))
 
 
-def favourable_ref_title(field, schema):
+def favourable_ref_title(field):
     text_lines = ["Favourable reference value: "]
     if field in (
         "complementary_favourable_range",
@@ -356,7 +356,7 @@ def favourable_ref_title(field, schema):
 
 
 def favourable_ref_title_habitat(field, schema):
-    text_lines = favourable_ref_title(field, schema)
+    text_lines = favourable_ref_title(field)
     options = (
         FAV_REF_OPTIONS["common"][:-1]
         + FAV_REF_OPTIONS.get(schema, [])
@@ -367,7 +367,7 @@ def favourable_ref_title_habitat(field, schema):
 
 
 def favourable_ref_title_species(field, schema):
-    text_lines = favourable_ref_title(field, schema)
+    text_lines = favourable_ref_title(field)
     options = (
         FAV_REF_OPTIONS.get(field, FAV_REF_OPTIONS["common"])[:-1]
         + FAV_REF_OPTIONS.get(schema, [])
@@ -439,11 +439,8 @@ LINE_BREAK = "<br/>"
 
 
 def get_title_for_species_country_2024(row):
-    s_name, s_info, s_type = "", "", ""
+    s_info, s_type = "", ""
     s_name = row.speciesname or ""
-    s_info = ""
-    if s_info:
-        s_info = Markup(str(escape(s_info.strip())).replace("\n", LINE_BREAK))
     # now the species type is stored in presence_new field
     # so we need to use it to get the species type details
     # from EtcDicSpeciesType
@@ -516,7 +513,7 @@ def get_title_for_habitat_country(row):
     return s_name, s_info, s_type
 
 
-def generate_map_url_2024(dataset, category, subject, region, map_href):
+def generate_map_url_2024(category, subject, region, map_href):
     if category == "species":
         if region:
             return (
@@ -562,7 +559,7 @@ def generate_map_url(dataset_id, category, subject, region, sensitive=False):
         return ""
 
     if dataset.schema == "2024":
-        return generate_map_url_2024(dataset, category, subject, region, map_href)
+        return generate_map_url_2024(category, subject, region, map_href)
     if region:
         if dataset.schema == "2018":
             return "&".join(
@@ -586,7 +583,7 @@ def get_sensitive_records(speciescode=""):
     )
 
 
-@common.route("/")
+@common.route("/", methods=["GET"])
 def homepage():
     from art17.auth import current_user
 
@@ -611,12 +608,12 @@ def crashme():
     )
 
 
-@common.route("/_ping")
+@common.route("/_ping", methods=["GET"])
 def ping():
     return "hello world: %d" % Config.query.count()
 
 
-@common.route("/common/species/groups", endpoint="species-groups")
+@common.route("/common/species/groups", endpoint="species-groups", methods=["GET"])
 def species_groups():
     try:
         period = int(flask.request.args.get("period", ""))
@@ -626,7 +623,7 @@ def species_groups():
     return flask.jsonify([list(row) for row in data])
 
 
-@common.route("/common/habitat/groups", endpoint="habitat-groups")
+@common.route("/common/habitat/groups", endpoint="habitat-groups", methods=["GET"])
 def habitat_groups():
     from art17.progress import HabitatProgressTable
 

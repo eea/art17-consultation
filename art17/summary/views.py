@@ -120,7 +120,9 @@ def _str3num(value, default="N/A"):
 
 @summary.app_template_filter("str2num")
 def _str2num(value, default="N/A"):
-    return str2num(value, default=default)
+    result = str2num(value, default=default)
+    # after parse_semicolon the value is escaped HTML: keep it marked as such
+    return Markup(result) if isinstance(value, Markup) else result
 
 
 @summary.app_template_filter("str1num")
@@ -189,9 +191,9 @@ def colorate(value):
         value = ""
         return CONCLUSION_CLASSES["XX"]
 
-    FV = get_list(re.findall(r"(\d+.?\d+%)FV", value), 0)
-    U2 = get_list(re.findall(r"(\d+.?\d+%)U2", value), 0)
-    XX = get_list(re.findall(r"(\d+.?\d+%)XX", value), 0)
+    FV = get_list(re.findall(r"(\d+(?:[.,]\d+)?%)FV", value), 0)
+    U2 = get_list(re.findall(r"(\d+(?:[.,]\d+)?%)U2", value), 0)
+    XX = get_list(re.findall(r"(\d+(?:[.,]\d+)?%)XX", value), 0)
     if U2 > 25:
         return CONCLUSION_CLASSES["U2"]
     if FV > 75:
@@ -231,7 +233,7 @@ def format_date(value):
 
 @summary.app_template_filter("format_units")
 def format_units(value):
-    if value and value[-2:] == " i":
+    if value and value.endswith(" i"):
         return value[:-2] + " indiv."
     return value
 
@@ -275,7 +277,7 @@ class Summary(ConclusionView, views.View):
     def get_user_MS(self, subject, region, period):
         member_states = []
         if admin_perm.can() or sta_perm.can() or assessor_perm.can():
-            member_states = self.get_MS(subject, region, period)
+            member_states = self.get_member_states(subject, region, period)
             member_states = [(m[0], m[1]) for m in member_states]
         return member_states + [(DEFAULT_MS, DEFAULT_MS)]
 
@@ -312,7 +314,7 @@ class Summary(ConclusionView, views.View):
             action=action,
         )
         manual_form.region.choices = self.get_regions(period, subject, True)
-        if period != 4:
+        if str(period) != "4":
             manual_form.region.choices = manual_form.region.choices[1:]
         if not request.form.get("region"):
             manual_form.region.process_data(region or manual_form.region.data)
@@ -456,7 +458,7 @@ class Summary(ConclusionView, views.View):
             return []
 
         annexes = list(annexes_results)
-        if period == "5":
+        if str(period) == "5":
             idx_to_annex = {
                 0: "II",
                 1: "IV",
@@ -739,7 +741,7 @@ summary.add_url_rule(
 )
 
 
-@summary.route("/species/summary/species", endpoint="species-summary-species")
+@summary.route("/species/summary/species", endpoint="species-summary-species", methods=["GET"])
 def _species():
     try:
         period = int(request.args.get("period", ""))
@@ -753,7 +755,7 @@ def _species():
     return jsonify([list(row) for row in data])
 
 
-@summary.route("/species/summary/regions", endpoint="species-summary-regions")
+@summary.route("/species/summary/regions", endpoint="species-summary-regions", methods=["GET"])
 def _regions():
     try:
         period = int(request.args.get("period", ""))
@@ -767,7 +769,7 @@ def _regions():
     return jsonify([list(row) for row in data])
 
 
-@summary.route("/species/summary/countries", endpoint="species-summary-countries")
+@summary.route("/species/summary/countries", endpoint="species-summary-countries", methods=["GET"])
 def _countries():
     try:
         period = int(request.args.get("period", ""))
@@ -777,7 +779,7 @@ def _countries():
     return jsonify([list(row) for row in data])
 
 
-@summary.route("/habitat/summary/habitat", endpoint="habitat-summary-species")
+@summary.route("/habitat/summary/habitat", endpoint="habitat-summary-species", methods=["GET"])
 def _species_habitat():
     try:
         period = int(request.args.get("period", ""))
@@ -791,7 +793,7 @@ def _species_habitat():
     return jsonify([list(row) for row in data])
 
 
-@summary.route("/habitat/summary/regions", endpoint="habitat-summary-regions")
+@summary.route("/habitat/summary/regions", endpoint="habitat-summary-regions", methods=["GET"])
 def _regions_habitat():
     try:
         period = int(request.args.get("period", ""))

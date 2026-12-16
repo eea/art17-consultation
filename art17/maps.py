@@ -10,7 +10,7 @@ from art17.common import get_default_period
 maps = flask.Blueprint("maps", __name__)
 
 
-@maps.route("/<page>/map")
+@maps.route("/<page>/map", methods=["GET"])
 def maps_view(page):
     if page == "species":
         config_url = flask.url_for(
@@ -37,7 +37,7 @@ def maps_view(page):
     )
 
 
-@maps.route("/species/map/config.xml")
+@maps.route("/species/map/config.xml", methods=["GET"])
 def species_config_xml():
     dataset_id = get_default_period()
     region = flask.request.args.get("region", "")
@@ -144,7 +144,7 @@ def species_config_xml():
     return flask.Response(body, content_type="text/xml")
 
 
-@maps.route("/habitats/map/config.xml")
+@maps.route("/habitats/map/config.xml", methods=["GET"])
 def habitats_config_xml():
     dataset_id = get_default_period()
 
@@ -165,7 +165,7 @@ def habitats_config_xml():
             .filter_by(habitatcode=habitatcode)
         )
 
-    def getRegions(habitat):
+    def get_habitat_regions(habitat):
         regions = [
             "^%s" % rec.region for rec in select_habitat_regions(habitatcode=habitat)
         ]
@@ -219,7 +219,7 @@ def habitats_config_xml():
     region = flask.request.args.get("region", "")
     habitat = flask.request.args.get("habitat", "")
     if region == "":
-        region = "/%s/" % getRegions(habitat)
+        region = "/%s/" % get_habitat_regions(habitat)
     else:
         region = "/^%s/" % region
     results = select_habitat_countries(

@@ -1,9 +1,9 @@
 <td class="number border_left">
-  {{ row.habitat_surface_area|parse_semicolon|str2num('')|safe }}
+  {{ row.habitat_surface_area|parse_semicolon|str2num('') }}
 </td>
 
 <td class="{{ CONCLUSION_CLASSES[row.conclusion_habitat] }}">
-  <span class="conclusion">{{ row.percentage_habitat_surface_area|parse_semicolon|str2num('')|safe }}</span>
+  <span class="conclusion">{{ row.percentage_habitat_surface_area|parse_semicolon|str2num('') }}</span>
 </td>
 
 <td></td>
@@ -13,5 +13,5 @@
 </td>
 
 <td class="number border_right">
-  {{ row.complementary_suitable_habitat|parse_semicolon|str2num('')|safe }}
+  {{ row.complementary_suitable_habitat|parse_semicolon|str2num('') }}
 </td>

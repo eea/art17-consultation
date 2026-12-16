@@ -66,7 +66,7 @@ def configure_auth_log_hander(log_path=None):
     """Logins, LDAP errors etc. of the "art17.auth" logger: to AUTH_LOG_FILE
     when it is set, else to stderr (the container log)."""
     auth_logger = logging.getLogger("art17.auth")
-    for handler in list(auth_logger.handlers):
+    for handler in auth_logger.handlers[:]:
         auth_logger.removeHandler(handler)
     handler = None
     if log_path:

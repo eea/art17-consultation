@@ -56,7 +56,7 @@ class AnonymizationMixin(ProtectedModelView):
 
     def _reset_export_anonymization(self):
         self._anonymized_aliases = {field: {} for field in self.anonymized_fields}
-        self._anonymized_fields_counter = {field: 0 for field in self.anonymized_fields}
+        self._anonymized_fields_counter = dict.fromkeys(self.anonymized_fields, 0)
 
     def _anonymized_field_alias(self, field, value):
         if not value:

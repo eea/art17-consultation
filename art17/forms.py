@@ -1,6 +1,6 @@
 # coding=utf-8
 from flask_wtf import FlaskForm as Form_base
-from markupsafe import escape
+from markupsafe import Markup
 from sqlalchemy import or_
 from wtforms import BooleanField, DateField, SelectField, StringField, TextAreaField
 from wtforms.validators import Optional, ValidationError
@@ -84,23 +84,23 @@ def all_fields(form):
             yield field
 
 
-def float_validation(form, field):
+def float_validation(_form, field):
     if not validate_float(field.data):
         raise ValidationError(NOT_NUMERIC_VALUES)
 
 
-def operator_validation(form, field):
+def operator_validation(_form, field):
     if not validate_operator(field.data):
         raise ValidationError(NOT_KNOWN_OPERATORS)
 
 
-def numeric_validation(form, field):
+def numeric_validation(_form, field):
     """Default validation in previous app"""
     if not validate_field(field.data):
         raise ValidationError(NOT_NUMERIC_VALUES)
 
 
-def ref_validation(form, field):
+def ref_validation(_form, field):
     if not validate_ref(field.data):
         raise ValidationError(NOT_NUMERIC_VALUES)
 
@@ -226,7 +226,7 @@ class _OptionsBase(object):
         for conclusion, value in conclusions:
             if conclusion.strip() == "XU":
                 continue
-            elif not conclusion.endswith("?") and not conclusion == "NA":
+            elif not conclusion.endswith("?") and conclusion != "NA":
                 output.append((conclusion, value))
         return output
 
@@ -255,11 +255,8 @@ class SummaryFormMixin(object):
         for field_name, field_errors in error_entries.items():
             errors.extend(field_errors)
         errors = set(errors)
-        text = "<ul>"
-        for error in errors:
-            text += "<li>" + str(escape(error)) + "</li>"
-        text += "</ul>"
-        return text
+        items = Markup("").join(Markup("<li>{}</li>").format(error) for error in errors)
+        return Markup("<ul>{}</ul>").format(items)
 
 
 class SpeciesFormMixin(object):

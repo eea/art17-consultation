@@ -50,9 +50,9 @@ class PdfRenderer(object):
         self.header_url = kwargs.get("header_url", "")
         self.header_spacing = kwargs.get("header_spacing", _HEADER_SPACING)
 
-        dir = self._get_dir()
-        self.template_path = dir / (str(uuid.uuid4()) + ".html")
-        self.pdf_path = dir / kwargs.get("pdf_file", str(uuid.uuid4())) + ".pdf"
+        tmp_dir = self._get_dir()
+        self.template_path = tmp_dir / (str(uuid.uuid4()) + ".html")
+        self.pdf_path = tmp_dir / kwargs.get("pdf_file", str(uuid.uuid4())) + ".pdf"
         le_dir = os.path.dirname(self.pdf_path)
         if not os.path.exists(le_dir):
             os.makedirs(le_dir)

@@ -26,6 +26,7 @@ from flask_security.recoverable import (
 )
 from flask_security.registerable import register_user
 from flask_security.utils import get_message, get_url
+from markupsafe import Markup
 from werkzeug.datastructures import ImmutableMultiDict
 from werkzeug.local import LocalProxy
 
@@ -91,7 +92,9 @@ def register_local():
         encrypted_password = encrypt_password(password)
         user.password = encrypted_password
         datastore.commit()
-        message = f"Your account was created. Please login <a href='{url_for("auth.login")}'>here</a>."
+        message = Markup(
+            "Your account was created. Please login <a href='{}'>here</a>."
+        ).format(url_for("auth.login"))
         return render_template(MESSAGE_TEMPLATE, message=message)
     return render_template(
         "auth/register_local.html",
@@ -250,7 +253,7 @@ def admin_create_ldap():
     )
 
 
-@auth.route("/auth/me")
+@auth.route("/auth/me", methods=["GET"])
 def me():
     return render_template("auth/me.html")
 
@@ -322,7 +325,7 @@ def send_role_change_notification(user, new_roles):
     safe_send_mail(app, msg)
 
 
-@auth.route("/auth/users")
+@auth.route("/auth/users", methods=["GET"])
 @require_admin
 def users():
     user_query = models.RegisteredUser.query.order_by(models.RegisteredUser.id)
@@ -437,7 +440,7 @@ def admin_user_reset_password(user_id):
     )
 
 
-@auth.route("/admin/dataset/")
+@auth.route("/admin/dataset/", methods=["GET"])
 @require_admin
 def dataset_list():
     ds = models.Dataset.query.all()

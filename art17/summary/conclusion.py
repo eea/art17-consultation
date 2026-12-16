@@ -17,7 +17,7 @@ from art17.common import (
 from art17.models import Config, EtcDicDecision, EtcDicMethod, RegisteredUser, db
 from art17.summary.permissions import (
     can_delete,
-    can_select_MS,
+    can_select_ms,
     can_update_decision,
     must_edit_ref,
 )
@@ -114,9 +114,9 @@ class ConclusionView(object):
         ).first()
 
         if prev_lu:
-            if period == "3":
+            if str(period) == "3":
                 values["conclusion_assessment_prev"] = prev_lu.conclusion_assessment
-            if period == "5":
+            if str(period) == "5":
                 values["conclusion_assessment_prev"] = (
                     prev_lu.conclusion_assessment_prev
                 )
@@ -127,7 +127,7 @@ class ConclusionView(object):
         return values
 
     def get_form_cls(self):
-        if not can_select_MS():
+        if not can_select_ms():
             return self.manual_form_cls, self.manual_form_ref_cls
         return self.manual_form_sta_cls, self.manual_form_ref_sta_cls
 

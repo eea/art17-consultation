@@ -1,6 +1,5 @@
 import json
 import os
-import sys
 import sqlalchemy
 from datetime import datetime
 
@@ -19,7 +18,6 @@ dumpdata = AppGroup("dumpdata")
 @click.option("-m", "--model", "model")
 def run(**kwargs):
     model = kwargs["model"]
-    thismodule = sys.modules[__name__]  # noqa: F841
     base_class = getattr(models, model)
 
     relationship_fields = [

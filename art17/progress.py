@@ -77,8 +77,8 @@ def can_preview_progress(dataset):
     return False
 
 
-def user_is_expert(user):
-    return True if current_user.has_role("admin") else False
+def user_is_expert():
+    return current_user.has_role("admin")
 
 
 def save_decision(output):
@@ -118,12 +118,12 @@ class Progress(views.View):
     methods = ["GET"]
 
     def get_decision_details(self):
-        d = dict((r.decision, r.details) for r in EtcDicDecision.query.all())
+        d = {r.decision: r.details for r in EtcDicDecision.query.all()}
         d["no decision"] = "Auto"
         return d
 
     def get_method_details(self):
-        return dict((r.method, r.details) for r in EtcDicMethod.query.all())
+        return {r.method: r.details for r in EtcDicMethod.query.all()}
 
     def get_presence(self, period):
         presence_qs = self.model_cls.query.with_entities(
@@ -236,7 +236,7 @@ class Progress(views.View):
                 if output["main_decision"] in ["OK", "END"]:
                     output["other_decisions"].append(decision)
                 else:
-                    if user_is_expert(user):
+                    if user_is_expert():
                         if output["main_decision"] != "":
                             if output["user_id"] != user and output["overall"] == "MTX":
                                 output["other_decisions"].append(decision)
@@ -250,9 +250,7 @@ class Progress(views.View):
                                 output, "A", option, conclusion_type
                             )
                     elif decision:
-                        if output["main_decision"] != "" and user_is_expert(
-                            output["user_id"]
-                        ):
+                        if output["main_decision"] != "" and user_is_expert():
                             output["other_decisions"].append(decision)
                         else:
                             output = save_conclusion(
@@ -598,7 +596,7 @@ progress.add_url_rule(
 )
 
 
-@progress.route("/species/progress/assessors", endpoint="species-assessors")
+@progress.route("/species/progress/assessors", endpoint="species-assessors", methods=["GET"])
 def species_assessors():
     # usernames and names of the authors: only for the admin filter
     if not admin_perm.can():
@@ -613,7 +611,7 @@ def species_assessors():
     return jsonify([list(row) for row in data])
 
 
-@progress.route("/habitat/progress/assessors", endpoint="habitat-assessors")
+@progress.route("/habitat/progress/assessors", endpoint="habitat-assessors", methods=["GET"])
 def habitat_assessors():
     # usernames and names of the authors: only for the admin filter
     if not admin_perm.can():

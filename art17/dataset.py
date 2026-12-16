@@ -1,8 +1,4 @@
-import sys
-
 from flask.cli import AppGroup
-
-# from sqlalchemy import create_engine
 
 from art17 import models
 
@@ -29,157 +25,6 @@ def rm(dataset_id):
         )
     models.db.session.delete(dataset)
     models.db.session.commit()
-
-
-def stdout_write(msg):
-    sys.stdout.write(msg)
-    sys.stdout.flush()
-
-
-# class ImportCommand(Command):
-#     """ Import dataset from another SQL database """
-
-#     def get_options(self):
-#         return [
-#             Option('-i', '--input_db', required=True),
-#             Option('-s', '--schema', required=True),
-#             Option('-d', '--dataset_name', required=True),
-#             Option('-n', '--no_commit', action='store_true'),
-#             Option('-f', '--fallback_dataset', type=int),
-#         ]
-
-#     def handle(self, app, input_db, schema,
-#                dataset_name, no_commit, fallback_dataset):
-#         if schema not in IMPORT_SCHEMA:
-#             stdout_write('Unknown schema: %s\n' % schema)
-#             return
-#         with app.app_context():
-#             input_conn = create_engine(input_db + '?charset=utf8', pool_pre_ping=True).connect()
-#             dataset = models.Dataset(name=dataset_name, schema=schema)
-#             models.db.session.add(dataset)
-#             models.db.session.flush()
-
-#             output_conn = models.db.session.connection()
-
-#             for table_name, columns in IMPORT_SCHEMA[schema]:
-#                 stdout_write(table_name + ' ... ')
-#                 out_columns = columns + ['ext_dataset_id']
-#                 columns_sql = ", ".join('`%s`' % c for c in columns)
-#                 out_columns_sql = ", ".join('`%s`' % c for c in out_columns)
-#                 out_values_sql = ", ".join('%s' for c in out_columns)
-#                 query = "SELECT " + columns_sql + " FROM `%s`" % table_name
-#                 loaded_from_fallback = False
-
-#                 values = [
-#                     list(row) + [dataset.id]
-#                     for row in input_conn.execute(query)
-#                 ]
-#                 if values:
-#                     rv = output_conn.execute(
-#                         "INSERT INTO `%s` (%s) VALUES (%s)"
-#                         % (table_name, out_columns_sql, out_values_sql),
-#                         values,
-#                     )
-
-#                 elif fallback_dataset and table_name in FALLBACK_TABLES:
-#                     values = [
-#                         list(row) + [dataset.id]
-#                         for row in output_conn.execute(
-#                             query +
-#                             " WHERE ext_dataset_id = %d" % fallback_dataset
-#                         )
-#                     ]
-#                     if values:
-#                         rv = output_conn.execute(
-#                             "INSERT INTO `%s` (%s) VALUES (%s)"
-#                             % (table_name, out_columns_sql, out_values_sql),
-#                             values,
-#                         )
-#                         loaded_from_fallback = True
-
-#                 stdout_write(str(len(values)))
-#                 if loaded_from_fallback:
-#                     stdout_write(" (copied from dataset %d)"
-#                                  % fallback_dataset)
-#                 stdout_write("\n")
-
-#                 models.db.session.flush()
-
-#             if not no_commit:
-#                 models.db.session.commit()
-
-# dataset_manager.add_command('import', ImportCommand())
-
-
-# class UpdateCommand(Command):
-#     """ Update particular tables data """
-
-#     def get_options(self):
-#         return [
-#             Option('-i', '--input_db', required=True),
-#             Option('-s', '--schema', required=True),
-#             Option('-u', '--update_dataset', required=True),
-#             Option('-t', '--tables', nargs='*', required=True),
-#             Option('-n', '--no_commit', action='store_true'),
-#         ]
-
-#     def handle(self, app, input_db, schema, update_dataset, tables, no_commit):
-#         if schema not in IMPORT_SCHEMA:
-#             stdout_write('Unknown schema: %s\n' % schema)
-#             return
-#         with app.app_context():
-#             input_conn = create_engine(input_db + '?charset=utf8', pool_pre_ping=True).connect()
-#             dataset = models.db.session.get(models.Dataset, int(update_dataset))
-#             if dataset is None:
-#                 stdout_write('Unknown dataset: %s\n' % update_dataset)
-#                 return
-#             else:
-#                 stdout_write('Updating dataset: %s\n' % dataset.name)
-#             output_conn = models.db.session.connection()
-
-#             IMPORT_TABLES = []
-#             for table_name in tables:
-#                 ts = [
-#                     columns
-#                     for (tn, columns) in IMPORT_SCHEMA[schema]
-#                     if tn == table_name
-#                 ]
-#                 if not ts:
-#                     stdout_write('Unknown table_name: %s\n' % table_name)
-#                     return
-#                 IMPORT_TABLES.append((table_name, ts[0]))
-
-#             for table_name, columns in IMPORT_TABLES:
-#                 stdout_write(table_name + ' ... ')
-#                 models.db.session.execute(
-#                     "DELETE FROM `%s` WHERE ext_dataset_id = %d"
-#                     % (table_name, dataset.id)
-#                 )
-#                 out_columns = columns + ['ext_dataset_id']
-#                 columns_sql = ", ".join('`%s`' % c for c in columns)
-#                 out_columns_sql = ", ".join('`%s`' % c for c in out_columns)
-#                 out_values_sql = ", ".join('%s' for c in out_columns)
-#                 query = "SELECT " + columns_sql + " FROM `%s`" % table_name
-
-#                 values = [
-#                     list(row) + [dataset.id]
-#                     for row in input_conn.execute(query)
-#                 ]
-#                 if values:
-#                     rv = output_conn.execute(
-#                         "INSERT INTO `%s` (%s) VALUES (%s)"
-#                         % (table_name, out_columns_sql, out_values_sql),
-#                         values,
-#                     )
-#                 stdout_write(str(len(values)))
-#                 stdout_write("\n")
-
-#                 models.db.session.flush()
-#             if not no_commit:
-#                 models.db.session.commit()
-
-
-# dataset_manager.add_command('update', UpdateCommand())
 
 
 IMPORT_SCHEMA = {
@@ -464,11 +309,6 @@ IMPORT_SCHEMA = {
                 "FlagText",
             ],
         ),
-        # ('habitat_comments', [
-        #    'id', 'region', 'habitat', 'user', 'MS', 'comment', 'author',
-        #    'post_date', 'deleted']),
-        # ('habitats2eunis', [
-        #    'CODE_2000', 'ID_HABITAT']),
         (
             "habitattypes_manual_assessment",
             [
@@ -1460,11 +1300,11 @@ IMPORT_SCHEMA = {
     ],
 }
 
-CLEANUP_TABLES = set(
+CLEANUP_TABLES = {
     table_name
     for definition in IMPORT_SCHEMA.values()
     for table_name, cols in definition
-)
+}
 
 
 CONVERTER_URL = "{scheme}://{host}/Converters/run_conversion?"
@@ -1504,16 +1344,14 @@ CONVERTER_URLS = {
 }
 
 
-FALLBACK_TABLES = set(
-    [
-        "dic_country_codes",
-        "etc_dic_biogeoreg",
-        "etc_dic_conclusion",
-        "etc_dic_decision",
-        "etc_dic_hd_habitats",
-        "etc_dic_method",
-        "etc_dic_population_units",
-        "etc_dic_species_type",
-        "etc_dic_trend",
-    ]
-)
+FALLBACK_TABLES = {
+    "dic_country_codes",
+    "etc_dic_biogeoreg",
+    "etc_dic_conclusion",
+    "etc_dic_decision",
+    "etc_dic_hd_habitats",
+    "etc_dic_method",
+    "etc_dic_population_units",
+    "etc_dic_species_type",
+    "etc_dic_trend",
+}

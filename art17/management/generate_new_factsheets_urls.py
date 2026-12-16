@@ -1,5 +1,3 @@
-import re
-
 import click
 from flask.cli import AppGroup
 
@@ -7,10 +5,14 @@ from art17 import models
 
 generate_new_factsheets_urls = AppGroup("generate_new_factsheets_urls")
 
+DOWNLOAD_DIR = "/download/en/1/"
+
 
 def get_new_link(old_link):
-    dir_regex = r"[^/]+/download/en/1/"
-    dir_name = re.search(dir_regex, old_link).group(0)
+    # drop "library/" and the "<name>/download/en/1/" directory
+    end = old_link.index(DOWNLOAD_DIR) + len(DOWNLOAD_DIR)
+    start = old_link.rfind("/", 0, end - len(DOWNLOAD_DIR)) + 1
+    dir_name = old_link[start:end]
     return old_link.replace("library/", "").replace(dir_name, "")
 
 

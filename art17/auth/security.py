@@ -41,10 +41,6 @@ flask_security.views.current_user = current_user
 flask_security.views.logout_user = lambda: None
 flask_security.views.login_user = lambda new_user, authn_via: None
 flask_security.views.register = check_dates(flask_security.views.register)
-# password_length.min = 1
-
-# ldap uses ldap-style SSHA passwords
-# flask_security.core._allowed_password_hash_schemes = ['ldap_salted_sha1']
 
 
 def encrypt_password(password):

@@ -153,7 +153,7 @@
           <td>
             <a href="{{ url_for('wiki.audittrail', page=subject_name,
             period=a.dataset_id, subject=a.wiki.subject, region=a.wiki.region_code) }}"
-            class="wikibutton">
+            class="wikibutton" title="Audit trail" aria-label="Audit trail of {{ a.wiki.subject }}">
             </a>
             {{ a.wiki.subject }}
           </td>

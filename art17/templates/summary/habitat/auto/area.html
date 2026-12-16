@@ -1,9 +1,9 @@
 <td class="number border_left">
-  {{ row.coverage_surface_area|parse_semicolon|str2num('')|safe }}
+  {{ row.coverage_surface_area|parse_semicolon|str2num('') }}
 </td>
 
 <td class="{{ CONCLUSION_CLASSES[row.conclusion_area] }}">
-  <span class="conclusion">{{ row.percentage_coverage_surface_area|parse_semicolon|str2num('')|safe }}</span>
+  <span class="conclusion">{{ row.percentage_coverage_surface_area|parse_semicolon|str2num('') }}</span>
 </td>
 
 <td class="center">
@@ -11,5 +11,5 @@
 </td>
 
 <td class="center border_right">
-  {{ row.complementary_favourable_area|parse_semicolon|str2num('')|safe }}
+  {{ row.complementary_favourable_area|parse_semicolon|str2num('') }}
 </td>

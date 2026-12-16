@@ -268,10 +268,10 @@ class CommentsList(views.View):
             form = CommentForm(request.form)
             if self.process_form(form, edited_comment):
                 if edited_comment:
-                    hash = "#comment-%s" % edited_comment.id
+                    anchor = "#comment-%s" % edited_comment.id
                 else:
-                    hash = "#theform"
-                return redirect(home_url + hash)
+                    anchor = "#theform"
+                return redirect(home_url + anchor)
         else:
             if edited_comment:
                 form_data = MultiDict({"comment": edited_comment.comment})

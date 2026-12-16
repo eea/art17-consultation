@@ -72,8 +72,8 @@
             childPopupNr = 0;
             var flamingo_swf = {{ url_for('static',
                     filename='js/maps/flamingo.swf')
-                    |tojson|safe }};
-            var config_url = {{ config_url|tojson|safe }};
+                    |tojson }};
+            var config_url = {{ config_url|tojson }};
             var so = new SWFObject(
                 flamingo_swf + "?config=" + encodeURIComponent(config_url + "&"),
                 "flamingo", "100%", "100%", "8", "#eaeaea"

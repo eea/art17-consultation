@@ -22,15 +22,15 @@ from art17.models import (
 
 class MixinsCommon(object):
     @classmethod
-    def get_manual_record(cls, period, subject, region, user, MS=None):
+    def get_manual_record(cls, period, subject, region, user, ms=None):
         filters = {
             "dataset_id": period,
             "subject": subject,
             "region": region,
             "user_id": user,
-            "MS": MS,
+            "MS": ms,
         }
-        if not MS:
+        if not ms:
             del filters["MS"]
         return cls.model_manual_cls.query.filter_by(**filters).first()
 
@@ -55,7 +55,7 @@ class MixinsCommon(object):
             reg_name_field = EtcDicBiogeoreg.reg_name
         else:
             reg_name_field = EtcDicBiogeoreg.reg_code
-        if period == "4":
+        if str(period) == "4":
             regions = (
                 EtcDicBiogeoreg.query.filter_by(dataset_id=period)
                 .join(cls.model_cls, reg_code_field == reg_field)
@@ -75,7 +75,7 @@ class MixinsCommon(object):
 
     @classmethod
     def get_regions(cls, period, subject, short=False):
-        if period == "4":
+        if str(period) == "4":
             blank_option = []
         else:
             blank_option = [("", "All bioregions")]
@@ -101,7 +101,7 @@ class MixinsCommon(object):
         return record.group if record else ""
 
     @classmethod
-    def get_MS(cls, subject, region, period):
+    def get_member_states(cls, subject, region, period):
         ms_qs = cls.model_cls.query.filter_by(subject=subject, dataset_id=period)
         if region:
             ms_qs = ms_qs.filter_by(region=region)
@@ -204,7 +204,7 @@ class SpeciesMixin(MixinsCommon):
             .order_by(assessment_field)
             .all()
         )
-        if period == "4":
+        if str(period) == "4":
             regions = [
                 region.reg_code
                 for region in EtcDicBiogeoreg.query.filter_by(dataset_id=period).all()
@@ -301,7 +301,7 @@ class HabitatMixin(MixinsCommon):
         dataset_id_field = EtcDicHdHabitat.dataset_id
         code_field = EtcDicHdHabitat.habcode
         name_field = code_field.concat(" " + EtcDicHdHabitat.name)
-        if period == "4":
+        if str(period) == "4":
 
             regions = [
                 region.reg_code

@@ -3,7 +3,6 @@ from collections import OrderedDict
 
 import httpx
 
-# import requests
 from markupsafe import Markup
 from flask import Blueprint
 from flask import current_app as app
@@ -584,8 +583,8 @@ def habitat(subject, period):
 @factsheet_manager.command
 def genall(period):
     _hack_prefix()
-    map = {SpeciesFactSheet: species, HabitatFactSheet: habitat}
-    for view_cls, command in map.items():
+    commands = {SpeciesFactSheet: species, HabitatFactSheet: habitat}
+    for view_cls, command in commands.items():
         view = view_cls()
         for o in view.get_all(period):
             command(o.subject, period)

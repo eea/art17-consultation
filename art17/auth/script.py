@@ -2,48 +2,6 @@ from flask.cli import AppGroup
 
 from art17 import models
 
-# from flask_security.script import (
-#     CreateUserCommand as BaseCreateUserCommand,
-#     CreateRoleCommand,
-#     AddRoleCommand,
-#     RemoveRoleCommand,
-#     DeactivateUserCommand,
-#     ActivateUserCommand,
-# )
-# from art17.auth.common import get_ldap_user_info
-
-# class CreateUserCommand(BaseCreateUserCommand):
-
-#     option_list = BaseCreateUserCommand.option_list + (
-#         Option('-i', '--id', dest='id', default=None),
-#         Option('-l', '--ldap', dest='is_ldap', action='store_true'),
-#         Option('-n', '--name', dest='name'),
-#     )
-
-#     def run(self, **kwargs):
-#         user_id = kwargs['id']
-#         is_ldap_user = kwargs['is_ldap']
-
-#         if is_ldap_user:
-#             ldap_user_info = get_ldap_user_info(user_id)
-#             if ldap_user_info is None:
-#                 print(f"No such LDAP user: {user_id}")
-#                 return
-#             kwargs['password'] = 'password is ignored'
-#             kwargs['email'] = ldap_user_info['email']
-
-#         super(CreateUserCommand, self).run(**kwargs)
-
-#         if is_ldap_user:
-#             models.db.session.get(models.RegisteredUser, user_id).password = None
-#             models.db.session.commit()
-
-
-# user_manager = Manager()
-# user_manager.add_command('create', CreateUserCommand())
-# user_manager.add_command('deactivate', DeactivateUserCommand())
-# user_manager.add_command('activate', ActivateUserCommand())
-
 user_manager = AppGroup("user")
 
 
@@ -101,11 +59,6 @@ def reset_password(user_id):
     models.db.session.commit()
     print(f"password for {user_id} has been changed")
 
-
-# role_manager = Manager()
-# role_manager.add_command('create', CreateRoleCommand())
-# role_manager.add_command('add', AddRoleCommand())
-# role_manager.add_command('remove', RemoveRoleCommand())
 
 role_manager = AppGroup("role")
 

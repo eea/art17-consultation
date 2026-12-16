@@ -25,7 +25,7 @@
   {% if can_view_details() %}
   <div class="pull-left right-12 no-width">
 
-    <label class="offset_top_label btn-align">
+    <label class="offset_top_label btn-align" for="{{ progress_filter_form.extra.id }}">
         {{ progress_filter_form.extra(value='on') }}
         {{ progress_filter_form.extra.label.text }}
     </label>

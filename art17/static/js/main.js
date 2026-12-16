@@ -47,8 +47,6 @@ $(function () {
     });
 });
 
-// TODO: split this file
-
 $(function () {
 
     if($('#filterform').length == 1) {
@@ -435,7 +433,7 @@ $(document).ready(function () {
                 else
                     $(preview).children('.selected-value').addClass('hidden').html('');
             }
-            prevSecondClick = this;
+            prevSecondClick = event.currentTarget;
         };
 
         // Value
@@ -525,9 +523,9 @@ $(document).ready(function () {
     });
     var inputs = document.querySelectorAll('.extend-input input');
     if (inputs) {
-      for(var i = 0; i < inputs.length; i++) {
-        inputs[i].addEventListener('input', resizeInput);
-        resizeInput.call(inputs[i]);
+      for (const input of inputs) {
+        input.addEventListener('input', resizeInput);
+        resizeInput.call(input);
       }
       function resizeInput() {
         this.style.width = (this.value.length + 2) + "ch";
@@ -565,7 +563,7 @@ $(document).ready(function() {
             case 'mouseover':
                 tooltip = $(this).attr('title');
                 if (tooltip) {
-                    tooltip = safeTooltip(tooltip).replace(/\n/g, '<br />'); // Replace line break with <br />
+                    tooltip = safeTooltip(tooltip).replaceAll('\n', '<br />'); // Replace line break with <br />
                     $(this).data('powertip', tooltip);
                     $(this).powerTip({
                         placement: place,
@@ -590,7 +588,7 @@ $(document).ready(function() {
             default:
                 tooltip = $(this).attr('title');
                 if (tooltip) {
-                    tooltip = safeTooltip(tooltip).replace(/\n/g, '<br />'); // Replace line break with <br />
+                    tooltip = safeTooltip(tooltip).replaceAll('\n', '<br />'); // Replace line break with <br />
                     $(this).data('powertip', tooltip);
                     $(this).powerTip({
                         placement: place,

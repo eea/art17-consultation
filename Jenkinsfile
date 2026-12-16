@@ -161,6 +161,7 @@ pipeline {
                 -Dsonar.projectKey="${GIT_NAME}" -Dsonar.projectName="${GIT_NAME}" -Dsonar.branch.name="${BRANCH_NAME}" \
                 -Dsonar.sources=art17 \
                 -Dsonar.exclusions=${SONAR_THIRD_PARTY} \
+                -Dsonar.cpd.exclusions=**/templates/** \
                 -Dsonar.python.coverage.reportPaths=test-reports/coverage.xml \
                 -Dsonar.coverage.exclusions=**/migrations/**,**/static/**,**/templates/** \
                 -Dsonar.python.xunit.reportPath=test-reports/junit.xml \

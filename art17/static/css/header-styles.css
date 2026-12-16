@@ -127,7 +127,7 @@
 
   .login ul>li a:before {
     content: "\e161";
-    font-family: 'Glyphicons Halflings';
+    font-family: 'Glyphicons Halflings', sans-serif;
     font-size: 11px;
     display: inline-block;
     margin-right: .5em;
