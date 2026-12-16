@@ -21,7 +21,7 @@ inflect==7.6.0
 itsdangerous==2.2.0
 Jinja2==3.1.6
 jsmin==3.0.1
-libpass==1.9.4
+libpass==1.9.6
 Mako==1.4.3
 MarkupSafe==3.0.4
 nh3==0.3.8
