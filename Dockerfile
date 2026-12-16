@@ -15,7 +15,9 @@ ENV WORK_DIR=/var/local/art17 \
     DATA_DIR=/var/local/art17-data
 
 # python-ldap has no wheels: it is compiled against the OpenLDAP/SASL headers.
-RUN apt-get update \
+# Over HTTPS: some networks (the Jenkins agents) refuse plain HTTP to dhi.io.
+RUN sed -i 's#http://#https://#' /etc/apt/sources.list.d/*.sources \
+ && apt-get update \
  && apt-get install -y --no-install-recommends gcc libldap-dev libsasl2-dev \
  && rm -rf /var/lib/apt/lists/*
 
