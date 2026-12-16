@@ -53,16 +53,16 @@ $(function () {
 
     if($('#filterform').length == 1) {
 
-        var group = $('#group');
+        const group = $('#group');
         group.remoteChained('#period', group.data('href'));
 
-        var country = $('#country');
+        const country = $('#country');
         country.remoteChained('#period', country.data('href'));
 
-        var subject = $('#subject');
+        const subject = $('#subject');
         subject.remoteChained('#period, #group', subject.data('href'));
 
-        var region = $('#region');
+        const region = $('#region');
         region.remoteChained('#period, #group, #subject', region.data('href'));
 
         if(group.find('option:selected').val() == '') {
@@ -77,13 +77,13 @@ $(function () {
 
     if($('#report-filterform').length == 1) {
 
-        var region = $('#region');
+        const region = $('#region');
         region.remoteChained('#period, #country', region.data('href'));
 
-        var group = $('#group');
+        const group = $('#group');
         group.remoteChained('#period', group.data('href'));
 
-        var country = $('#country');
+        const country = $('#country');
         country.remoteChained('#period', country.data('href'));
 
         if(country.find('option:selected').val() == '') {
@@ -94,9 +94,8 @@ $(function () {
 
     if($('#progress-filterform').length == 1) {
 
-        var group = $('#group');
-        var conclusion = $('#conclusion');
-        var assessor = $('#assessor');
+        const group = $('#group');
+        const assessor = $('#assessor');
 
         group.remoteChained('#period', group.data('href'));
         assessor.remoteChained('#period, #group', assessor.data('href'));
@@ -132,7 +131,7 @@ $(function() {
       popup.focus();
     });
 
-    $('body').on('click', '#wikibutton', function(evt) {
+    $('body').on('click', '.wikibutton', function(evt) {
       evt.preventDefault();
       var button = $(this);
       var url = button.attr('href');
@@ -162,7 +161,7 @@ $(function() {
         if (!url || !isSameOrigin(url)) {
             return;
         }
-        var request = $.ajax({
+        $.ajax({
             type: "POST",
             url: url,
             dataType: "text",
@@ -223,9 +222,8 @@ $(document).ready(function () {
     event.stopPropagation();
     $(this).addClass('selected')
     .siblings('.selected').removeClass('selected');
-    var revision_id = $(this).attr('id');
     var url = $(this).attr('href');
-    var request = $.ajax({
+    $.ajax({
         type: "GET",
         url: url,
         dataType: "html",
@@ -250,7 +248,7 @@ $(document).ready(function () {
         var url = select.data('href');
         var decision = select.val();
 
-        var jqxhr = $.ajax({
+        $.ajax({
             type: "POST",
             url: url,
             data: { decision : decision},
@@ -371,12 +369,10 @@ $(document).ready(function () {
     // Open popout
     $(popoutButtons).on('click', function (event) {
         event.stopPropagation();
-        var similar = $(this).data('popout');
         var intendedTarget = $(this).closest('.popout-wrapper').find(".popout");
         if ( $(intendedTarget).hasClass('open') ) {
             $(intendedTarget).removeClass('open');    
         } else {
-            // $(".popout." + similar).removeClass('open'); // to close similar
             $(".popout").removeClass('open');
             $(intendedTarget).addClass('open');
         }
@@ -564,9 +560,10 @@ $(document).ready(function() {
             place = "sw-alt";
         }
 
+        var tooltip;
         switch (type) {
             case 'mouseover':
-                var tooltip = $(this).attr('title');
+                tooltip = $(this).attr('title');
                 if (tooltip) {
                     tooltip = safeTooltip(tooltip).replace(/\n/g, '<br />'); // Replace line break with <br />
                     $(this).data('powertip', tooltip);
@@ -581,11 +578,7 @@ $(document).ready(function() {
                 break;
 
             case 'html':
-                var br = $(this).find('.br').text();
-                if (br != undefined) {
-                    br = br.replace(/\n/g, '<br />'); // Replace line break with <br />
-                }
-                var tooltip = $(this).find('.tooltip-html').html();
+                tooltip = $(this).find('.tooltip-html').html();
                 $(this).data('powertip', tooltip);
                 $(this).powerTip({
                     placement: place,
@@ -595,7 +588,7 @@ $(document).ready(function() {
                 break;
 
             default:
-                var tooltip = $(this).attr('title');
+                tooltip = $(this).attr('title');
                 if (tooltip) {
                     tooltip = safeTooltip(tooltip).replace(/\n/g, '<br />'); // Replace line break with <br />
                     $(this).data('powertip', tooltip);

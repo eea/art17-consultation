@@ -27,6 +27,8 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import relationship
 
 DEFAULT_MS = "EU27"
+DATASET_ID_FK = "datasets.id"
+USER_ID_FK = "registered_users.user"
 
 db = SQLAlchemy()
 Base = db.Model
@@ -109,7 +111,7 @@ t_comments_read = Table(
     Column(
         "reader_user_id",
         String(50),
-        ForeignKey("registered_users.user"),
+        ForeignKey(USER_ID_FK),
         nullable=False,
     ),
 )
@@ -129,7 +131,7 @@ class Comment(Base):
     deleted = Column(Boolean)
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         nullable=False,
     )
 
@@ -185,7 +187,7 @@ class DicCountryCode(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -256,7 +258,7 @@ class EtcDataHabitattypeAutomaticAssessment(Base):
     assessment_needed = Column(BigInteger())
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         default=4,
         primary_key=True,
     )
@@ -364,7 +366,7 @@ class EtcDataHabitattypeRegion(Base):
     percentage_distribution_grid_area = Column(Float(asdecimal=True))
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         default=4,
         primary_key=True,
     )
@@ -417,7 +419,7 @@ class EtcDataHcoveragePressure(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -432,7 +434,7 @@ class EtcDataHcoverageThreat(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -508,7 +510,7 @@ class EtcDataSpeciesAutomaticAssessment(Base):
     assessment_needed = Column(Integer)
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         default=4,
         primary_key=True,
     )
@@ -654,7 +656,7 @@ class EtcDataSpeciesRegion(Base):
     percentage_distribution_grid_area = Column(Float(asdecimal=True))
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         default=4,
         primary_key=True,
     )
@@ -707,7 +709,7 @@ class EtcDataSpopulationPressure(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -725,7 +727,7 @@ class EtcDataSpopulationThreat(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -740,7 +742,7 @@ class EtcDicBiogeoreg(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -762,7 +764,7 @@ class EtcDicConclusion(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -784,7 +786,7 @@ class EtcDicDecision(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -802,7 +804,7 @@ class EtcDicHdHabitat(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -816,7 +818,7 @@ class EtcDicMethod(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -840,7 +842,7 @@ class EtcDicPopulationUnit(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -864,7 +866,7 @@ class EtcDicSpeciesType(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -878,7 +880,7 @@ class EtcDicTrend(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -903,7 +905,7 @@ class EtcQaErrorsHabitattypeManualChecked(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -928,7 +930,7 @@ class EtcQaErrorsSpeciesManualChecked(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -944,7 +946,7 @@ t_habitat_comments_read = Table(
     Column(
         "reader_user_id",
         String(50),
-        ForeignKey("registered_users.user"),
+        ForeignKey(USER_ID_FK),
         nullable=False,
     ),
 )
@@ -964,7 +966,7 @@ class HabitatComment(Base):
     deleted = Column(Boolean)
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         nullable=False,
     )
 
@@ -1080,7 +1082,7 @@ class HabitattypesManualAssessment(Base):
     last_update_decision = Column(String(16))
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -1152,7 +1154,7 @@ class LuHdHabitat(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -1188,7 +1190,7 @@ class PhotoHabitat(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -1210,7 +1212,7 @@ class PhotoSpecy(Base):
 
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -1220,7 +1222,7 @@ roles_users = db.Table(
     db.Column(
         "registered_users_user",
         db.String(50),
-        db.ForeignKey("registered_users.user"),
+        db.ForeignKey(USER_ID_FK),
     ),
     db.Column("role_id", BigInteger(), db.ForeignKey("roles.id")),
 )
@@ -1320,7 +1322,7 @@ t_restricted_habitats = Table(
     Column("habitatcode", String(4)),
     Column("eu_country_code", String(2), nullable=False, default=""),
     Column("show_data", db.Integer),
-    Column("ext_dataset_id", ForeignKey("datasets.id")),
+    Column("ext_dataset_id", ForeignKey(DATASET_ID_FK)),
 )
 
 
@@ -1330,7 +1332,7 @@ t_restricted_species = Table(
     Column("assessment_speciesname", String(60), nullable=False, default=""),
     Column("eu_country_code", String(2), nullable=False, default=""),
     Column("show_data", db.Integer),
-    Column("ext_dataset_id", ForeignKey("datasets.id")),
+    Column("ext_dataset_id", ForeignKey(DATASET_ID_FK)),
 )
 
 
@@ -1400,7 +1402,7 @@ class SpeciesManualAssessment(Base):
     last_update_decision = Column(String(16))
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -1471,7 +1473,7 @@ class Wiki(Base):
     assessment_speciesname = Column(String(60))
     habitatcode = Column(String(4))
 
-    dataset_id = Column("ext_dataset_id", ForeignKey("datasets.id"), nullable=True)
+    dataset_id = Column("ext_dataset_id", ForeignKey(DATASET_ID_FK), nullable=True)
 
     @hybrid_property
     def subject(self):
@@ -1490,7 +1492,7 @@ class WikiChange(Base):
         TIMESTAMP(timezone=True), nullable=False, server_default=sql_text("CURRENT_TIMESTAMP")
     )
     active = Column(Boolean, default=False)
-    dataset_id = Column("ext_dataset_id", ForeignKey("datasets.id"), nullable=False)
+    dataset_id = Column("ext_dataset_id", ForeignKey(DATASET_ID_FK), nullable=False)
     dataset = relationship(Dataset)
     wiki = relationship(
         "Wiki",
@@ -1506,7 +1508,7 @@ t_wiki_comments_read = Table(
     "wiki_comments_read",
     metadata,
     Column("comment_id", ForeignKey("wiki_comments.id")),
-    Column("reader_id", String(60), ForeignKey("registered_users.user")),
+    Column("reader_id", String(60), ForeignKey(USER_ID_FK)),
 )
 
 
@@ -1522,7 +1524,7 @@ class WikiComment(Base):
         TIMESTAMP(timezone=True),
         server_default=sql_text("CURRENT_TIMESTAMP"),
     )
-    dataset_id = Column("ext_dataset_id", ForeignKey("datasets.id"), nullable=False)
+    dataset_id = Column("ext_dataset_id", ForeignKey(DATASET_ID_FK), nullable=False)
 
     wiki = relationship(
         "Wiki",
@@ -1555,7 +1557,7 @@ class WikiTrail(Base):
     region_code = Column("region", String(4), nullable=False)
     assessment_speciesname = Column(String(60))
     habitatcode = Column(String(4))
-    dataset_id = Column("ext_dataset_id", ForeignKey("datasets.id"), nullable=False)
+    dataset_id = Column("ext_dataset_id", ForeignKey(DATASET_ID_FK), nullable=False)
 
     region = relationship(
         "EtcDicBiogeoreg",
@@ -1582,7 +1584,7 @@ class WikiTrailChange(Base):
     active = Column(Boolean, default=False)
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
     )
     dataset = relationship(Dataset)
     wiki = relationship(
@@ -1608,7 +1610,7 @@ class WikiTrailComment(Base):
         server_default=sql_text("CURRENT_TIMESTAMP"),
     )
 
-    dataset_id = Column("ext_dataset_id", ForeignKey("datasets.id"), nullable=False)
+    dataset_id = Column("ext_dataset_id", ForeignKey(DATASET_ID_FK), nullable=False)
 
     wiki = relationship(
         "WikiTrail",
@@ -1654,7 +1656,7 @@ class LuSpeciesManual2007(Base):
     backcasted_2007 = Column(String(4), nullable=True)  # used for period 2013
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 
@@ -1674,7 +1676,7 @@ class LuHabitatManual2007(Base):
     backcasted_2007 = Column(String(4), nullable=True)  # used for period 2013
     dataset_id = Column(
         "ext_dataset_id",
-        ForeignKey("datasets.id"),
+        ForeignKey(DATASET_ID_FK),
         primary_key=True,
     )
 

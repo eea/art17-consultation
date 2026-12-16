@@ -37,13 +37,13 @@
         </thead>
         <tbody>
           <tr>
-            <th>Species</th>
+            <th scope="row">Species</th>
             <td class="text-right">{{ dataset.stats.species_content }}</td>
             <td class="text-right">{{ dataset.stats.species_auto }}</td>
             <td class="text-right">{{ dataset.stats.species_manual }}</td>
           </tr>
           <tr>
-            <th>Habitat</th>
+            <th scope="row">Habitat</th>
             <td class="text-right">{{ dataset.stats.habitat_content }}</td>
             <td class="text-right">{{ dataset.stats.habitat_auto }}</td>
             <td class="text-right">{{ dataset.stats.habitat_manual }}</td>
@@ -57,11 +57,11 @@
   <table class="table-list">
     <thead>
       <tr class="table-list-header">
-        <th>ID</th>
-        <th>name</th>
-        <th>schema</th>
-        <th>details</th>
-        <th></th>
+        <th scope="col">ID</th>
+        <th scope="col">name</th>
+        <th scope="col">schema</th>
+        <th scope="col">details</th>
+        <th scope="col"></th>
       </tr>
     </thead>
     <tbody>

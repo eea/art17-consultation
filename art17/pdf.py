@@ -112,7 +112,6 @@ class PdfRenderer(object):
             logging.exception(e)
         finally:
             self.template_path.unlink_p()
-            return  # crashes unexpectedly without it
 
     def as_attachement(self):
         return self._pdf_file()

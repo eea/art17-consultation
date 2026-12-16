@@ -34,10 +34,10 @@ NOT_KNOWN_OPERATORS = "Only the following values are accepted: " + "≈, <, >>, 
 
 METH_CONCL_MANDATORY = "At least one method and conclusion must be filled!"
 METH_CONCL_PAIR_MANDATORY = (
-    "You cannot add a conclusion without a method, " "nor a method without a conclusion"
+    "You cannot add a conclusion without a method, nor a method without a conclusion"
 )
 INVALID_MS_REGION_PAIR = (
-    "Please select an MS country code that is available " "for the selected region"
+    "Please select an MS country code that is available for the selected region"
 )
 
 NATURE_CHOICES = [("", ""), ("gen", "gen"), ("no", "no"), ("nc", "nc")]
@@ -246,7 +246,8 @@ class OptionsBaseHabitat(_OptionsBase):
 class SummaryFormMixin(object):
 
     def setup_choices(self, dataset_id):
-        pass
+        """Fill in the choices of the select fields; overridden by the forms
+        that have any."""
 
     def all_errors(self):
         errors = []

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 import flask
 import flask_security as flask_security
@@ -20,6 +20,10 @@ from wtforms.validators import DataRequired, Email, Length, Regexp
 from art17.auth.common import check_dates, get_ldap_user_info
 from art17.auth.forms import Art17RegisterFormBase, CustomEmailStringField
 from art17.models import RegisteredUser, db
+
+EMAIL_LABEL = "Email address"
+EMAIL_REQUIRED = "Email is required"
+EMAIL_INVALID = "Invalid email address"
 
 
 class AnonymousUser(BaseAnonymousUser):
@@ -81,7 +85,7 @@ flask_security.forms.verify_and_update_password = verify
 class UserDatastore(SQLAlchemyUserDatastore):
     def create_user(self, **kwargs):
         kwargs.setdefault("active", False)
-        kwargs["account_date"] = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+        kwargs["account_date"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
         return super(UserDatastore, self).create_user(**kwargs)
 
     def _prepare_role_modify_args(self, role):
@@ -132,10 +136,10 @@ class Art17LocalRegisterForm(Art17RegisterFormBase, ConfirmRegisterForm, FlaskFo
     )
 
     email = CustomEmailStringField(
-        "Email address",
+        EMAIL_LABEL,
         validators=[
-            DataRequired("Email is required"),
-            Email("Invalid email address"),
+            DataRequired(EMAIL_REQUIRED),
+            Email(EMAIL_INVALID),
             unique_user_email,
         ],
     )
@@ -144,8 +148,8 @@ class Art17LocalRegisterForm(Art17RegisterFormBase, ConfirmRegisterForm, FlaskFo
 class Art17LDAPRegisterForm(Art17RegisterFormBase, RegisterFormMixin, FlaskForm):
 
     email = StringField(
-        "Email address",
-        validators=[DataRequired("Email is required"), Email("Invalid email address")],
+        EMAIL_LABEL,
+        validators=[DataRequired(EMAIL_REQUIRED), Email(EMAIL_INVALID)],
     )
 
 
@@ -155,10 +159,10 @@ class Art17AdminEditUserForm(Art17RegisterFormBase, FlaskForm):
         "Active", description="User is allowed to login and gain roles."
     )
     email = StringField(
-        "Email address",
+        EMAIL_LABEL,
         validators=[
-            DataRequired("Email is required"),
-            Email("Invalid email address"),
+            DataRequired(EMAIL_REQUIRED),
+            Email(EMAIL_INVALID),
             custom_unique_user_email,
         ],
     )
@@ -166,11 +170,10 @@ class Art17AdminEditUserForm(Art17RegisterFormBase, FlaskForm):
 
 
 def no_ldap_user(form, field):
-    if form.user is not None:
-        if form.user.is_ldap:
-            raise ValidationError(
-                "Please use the password recovery " "system for Eionet accounts"
-            )
+    if form.user is not None and form.user.is_ldap:
+        raise ValidationError(
+            "Please use the password recovery system for Eionet accounts"
+        )
 
 
 class Art17ForgotPasswordForm(ForgotPasswordForm):

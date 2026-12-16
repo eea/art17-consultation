@@ -1,6 +1,6 @@
 import os
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 
 import flask
 import ldap
@@ -58,6 +58,10 @@ from art17.common import (
     get_config,
 )
 
+LOGIN_TEMPLATE = "login.html"
+MESSAGE_TEMPLATE = "message.html"
+USERS_VIEW = ".users"
+
 
 def user_registered_sighandler(
     app, user, confirm_token, confirmation_token, form_data=None
@@ -88,7 +92,7 @@ def register_local():
         user.password = encrypted_password
         datastore.commit()
         message = f"Your account was created. Please login <a href='{url_for("auth.login")}'>here</a>."
-        return render_template("message.html", message=message)
+        return render_template(MESSAGE_TEMPLATE, message=message)
     return render_template(
         "auth/register_local.html",
         **{
@@ -108,13 +112,13 @@ def admin_create_local():
         encrypted_password = encrypt_password(plaintext_password)
         datastore = current_app.extensions["security"].datastore
         user = datastore.create_user(**kwargs)
-        user.confirmed_at = datetime.utcnow()
+        user.confirmed_at = datetime.now(timezone.utc)
         set_user_active(user, True)
         user.password = encrypted_password
         datastore.commit()
         add_default_role(user)
         flash("User %s created successfully." % kwargs["id"], "success")
-        return redirect(url_for(".users"))
+        return redirect(url_for(USERS_VIEW))
 
     return render_template(
         "auth/register_local.html",
@@ -146,14 +150,14 @@ def register_ldap():
     if not user_credentials.get("is_ldap_user"):
         if user_id:
             message = "You are already logged in."
-            return render_template("message.html", message=message)
+            return render_template(MESSAGE_TEMPLATE, message=message)
 
         else:
             message = (
                 'First log into your EIONET account by clicking "login" '
                 "at the top of the page."
             )
-            return render_template("message.html", message=message)
+            return render_template(MESSAGE_TEMPLATE, message=message)
 
     if user_id and current_user.id:
         return render_template(
@@ -175,7 +179,7 @@ def register_ldap():
                 id=user_id,
                 is_ldap=True,
                 password=None,
-                confirmed_at=datetime.utcnow(),
+                confirmed_at=datetime.now(timezone.utc),
                 **form.to_dict(),
             )
             datastore.commit()
@@ -227,7 +231,7 @@ def admin_create_ldap():
             kwargs["is_ldap"] = True
             datastore = current_app.extensions["security"].datastore
             user = datastore.create_user(**kwargs)
-            user.confirmed_at = datetime.utcnow()
+            user.confirmed_at = datetime.now(timezone.utc)
             set_user_active(user, True)
             datastore.commit()
             add_default_role(user)
@@ -235,7 +239,7 @@ def admin_create_ldap():
                 "User %s created successfully." % kwargs["id"],
                 "success",
             )
-            return redirect(url_for(".users"))
+            return redirect(url_for(USERS_VIEW))
 
     return render_template(
         "auth/register_ldap.html",
@@ -255,7 +259,7 @@ def me():
 def change_password():
     if current_user.is_anonymous:
         message = "You must log in before changing your password."
-        return render_template("message.html", message=message)
+        return render_template(MESSAGE_TEMPLATE, message=message)
 
     if current_user.is_ldap:
         message = (
@@ -264,7 +268,7 @@ def change_password():
             + os.environ.get("EEA_PASSWORD_RESET")
             + ")."
         )
-        return render_template("message.html", message=message)
+        return render_template(MESSAGE_TEMPLATE, message=message)
 
     form = ChangePasswordForm()
     if form.validate_on_submit():
@@ -360,7 +364,7 @@ def admin_user(user_id):
             models.db.session.delete(user)
             models.db.session.commit()
             flash("User %s has successfully been deleted" % user_id, "success")
-            return redirect(url_for(".users"))
+            return redirect(url_for(USERS_VIEW))
         else:
             user_form = Art17AdminEditUserForm(request.form, obj=user)
             if user_form.validate():
@@ -388,7 +392,7 @@ def admin_user(user_id):
                     send_role_change_notification(user, new_roles)
 
                 flash("User information updated for %s" % user_id, "success")
-                return redirect(url_for(".users"))
+                return redirect(url_for(USERS_VIEW))
     else:
         user_form = Art17AdminEditUserForm(obj=user)
 
@@ -414,7 +418,7 @@ def admin_user_reset_password(user_id):
             + os.environ.get("EEA_PASSWORD_RESET")
             + ")."
         )
-        return render_template("message.html", message=message)
+        return render_template(MESSAGE_TEMPLATE, message=message)
 
     form = ResetPasswordForm()
     form.user = user
@@ -523,11 +527,11 @@ def login():
                 )
                 if not try_local_login(username, password):
                     flash("Invalid username or password. Please try again.", "danger")
-                    return render_template("login.html", form=form)
+                    return render_template(LOGIN_TEMPLATE, form=form)
         except ldap.INVALID_CREDENTIALS:
             if not try_local_login(username, password):
                 flash("Invalid username or password. Please try again.", "danger")
-                return render_template("login.html", form=form)
+                return render_template(LOGIN_TEMPLATE, form=form)
         except ldap.LDAPError:
             # LDAP down/timing out: local accounts can still log in
             current_app.logger.exception("LDAP error during login of %r", username)
@@ -537,7 +541,7 @@ def login():
                     "Please try again later.",
                     "danger",
                 )
-                return render_template("login.html", form=form)
+                return render_template(LOGIN_TEMPLATE, form=form)
 
         if not user:
             if before_consultation() or consultation_ended():
@@ -568,7 +572,7 @@ def login():
                 "Your account is not active. Please contact the administrator.",
                 "danger",
             )
-            return render_template("login.html", form=form)
+            return render_template(LOGIN_TEMPLATE, form=form)
         g.user = user
         flash("You have successfully logged in.", "success")
         return redirect(url_for(HOMEPAGE_VIEW_NAME))
@@ -576,7 +580,7 @@ def login():
     if form.errors:
         flash(form.errors, "danger")
 
-    return render_template("login.html", form=form)
+    return render_template(LOGIN_TEMPLATE, form=form)
 
 
 @auth.route("/auth/logout", methods=["GET", "POST"])

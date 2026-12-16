@@ -128,17 +128,23 @@ def _str1num(value, default="N/A"):
     return str1num(value, default=default)
 
 
+METHOD_COMPLETE_SURVEY = "Complete survey or a statistically robust estimate"
+METHOD_EXTRAPOLATION = "Based mainly on extrapolation from a limited amount of data"
+METHOD_EXPERT_OPINION = "Based mainly on expert opinion with very limited data"
+METHOD_NO_DATA = "Insufficient or no data available"
+
+
 @summary.app_template_filter("get_method_name")
 def get_method_name(method):
     method_text = {
-        "a": "Complete survey or a statistically robust estimate",
-        "b": "Based mainly on extrapolation from a limited amount of data",
-        "c": "Based mainly on expert opinion with very limited data",
-        "d": "Insufficient or no data available",
-        "completeSurvey": "Complete survey or a statistically robust estimate",
-        "estimatePartial": "Based mainly on extrapolation from a limited amount of data",
-        "estimateExpert": "Based mainly on expert opinion with very limited data",
-        "absentData": "Insufficient or no data available",
+        "a": METHOD_COMPLETE_SURVEY,
+        "b": METHOD_EXTRAPOLATION,
+        "c": METHOD_EXPERT_OPINION,
+        "d": METHOD_NO_DATA,
+        "completeSurvey": METHOD_COMPLETE_SURVEY,
+        "estimatePartial": METHOD_EXTRAPOLATION,
+        "estimateExpert": METHOD_EXPERT_OPINION,
+        "absentData": METHOD_NO_DATA,
     }
     return "{} - {}".format(method, method_text.get(method, ""))
 
@@ -146,10 +152,10 @@ def get_method_name(method):
 @summary.app_template_filter("set_correct_sufficiency_occupied")
 def set_correct_sufficiency_occupied(value):
     sufficiency_occupied_values = {
-        "absentData": "Insufficient or no data available",
-        "completeSurvey": "Complete survey or a statistically robust estimate",
-        "estimateExpert": "Based mainly on expert opinion with very limited data",
-        "estimatePartial": "Based mainly on extrapolation from a limited amount of data",
+        "absentData": METHOD_NO_DATA,
+        "completeSurvey": METHOD_COMPLETE_SURVEY,
+        "estimateExpert": METHOD_EXPERT_OPINION,
+        "estimatePartial": METHOD_EXTRAPOLATION,
     }
     return "{} - {}".format(value, sufficiency_occupied_values.get(value, ""))
 
@@ -294,7 +300,7 @@ class Summary(ConclusionView, views.View):
 
         regions = self.get_regions(period, subject)
         summary_filter_form = SummaryFilterForm(
-            MultiDict(dict(period=period, group=group, subject=subject, region=region))
+            MultiDict({"period": period, "group": group, "subject": subject, "region": region})
         )
         summary_filter_form.group.choices = self.get_groups(period)
         summary_filter_form.subject.choices = self.get_subjects(period, group)
@@ -311,7 +317,7 @@ class Summary(ConclusionView, views.View):
         if not request.form.get("region"):
             manual_form.region.process_data(region or manual_form.region.data)
         if hasattr(manual_form, "MS"):
-            manual_form.kwargs = dict(subject=subject, period=period)
+            manual_form.kwargs = {"subject": subject, "period": period}
             manual_form.MS.choices = self.get_user_MS(subject, region, period)
         if request.method == "POST":
             home_url = url_for(
@@ -551,7 +557,7 @@ class SpeciesSummary(SpeciesMixin, Summary):
         period = self.dataset.id if self.dataset else 0
         subject = request.args.get("subject")
         region = request.args.get("region")
-        url_kwargs = dict(period=period, subject=subject, region=region)
+        url_kwargs = {"period": period, "subject": subject, "region": region}
         speciescode = None
         if subject:
             speciescode_row = (
@@ -678,7 +684,7 @@ class HabitatSummary(HabitatMixin, Summary):
         period = self.dataset.id if self.dataset else 0
         subject = request.args.get("subject")
         region = request.args.get("region")
-        url_kwargs = dict(period=period, subject=subject, region=region)
+        url_kwargs = {"period": period, "subject": subject, "region": region}
         if subject:
             map_url = generate_map_url(
                 dataset_id=period,

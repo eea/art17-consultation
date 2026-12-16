@@ -4,7 +4,7 @@
             The related products are not available for the period 2007-2012bis.
         </p>
     {% endif %}
-    <button type="button" id="wikibutton" href="{{ datasheet_url }}" {% if dataset.schema in ['2012bis', '2024'] %} disabled {% endif %}>
+    <button type="button" class="wikibutton" href="{{ datasheet_url }}" {% if dataset.schema in ['2012bis', '2024'] %} disabled {% endif %}>
         View data sheet info
         {% if current_user.is_authenticated %}
           {% if wiki_unread %}({{ wiki_unread }} unread comments){% endif %}
@@ -12,7 +12,7 @@
     </button>
 
     {% if can_view_audit_trail(dataset) %}
-    <button type="button" id="wikibutton" {% if dataset.schema == '2012bis' %} disabled {% endif %}
+    <button type="button" class="wikibutton" {% if dataset.schema == '2012bis' %} disabled {% endif %}
         href=
             {% if region == '' %}
                 "{{ audittrail_merged_url }}"

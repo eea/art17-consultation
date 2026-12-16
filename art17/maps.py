@@ -94,7 +94,7 @@ def species_config_xml():
         ]
         assessments = ["FV", "U1", "U1-", "U1+", "U2", "U2-", "U2+", "XX", ""]
 
-        RGBS = dict(zip(assessments, [x for x in colors]))
+        RGBS = dict(zip(assessments, colors))
         colour = RGBS.get(value, "")
         if colour:
             return colour[1:]
@@ -209,7 +209,7 @@ def habitats_config_xml():
         )
         assessments = ("FV", "U1", "U1-", "U1+", "U2", "U2-", "U2+", "XX", "")
 
-        RGBS = dict(zip(assessments, [x for x in colors]))
+        RGBS = dict(zip(assessments, colors))
         colour = RGBS.get(value, "")
         if colour:
             return colour[1:]

@@ -16,7 +16,7 @@
   {%- if already_registered %}
     <p>
       You have already registered your account:
-      <tt>{{ user_id }}</tt>.
+      <code>{{ user_id }}</code>.
     </p>
   {%- else %}
     <form class="box inline-block form" method="POST" name="user">
@@ -25,7 +25,7 @@
       <div class="box-col separated width-300">
           <p>
             Register the account named:
-            <b><tt>{{ user_id }}</tt></b>
+            <b><code>{{ user_id }}</code></b>
           </p>
           <p>
             Name:

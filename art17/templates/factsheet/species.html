@@ -26,25 +26,25 @@
       </header>
 
       {% set map_url=get_maps_url(which=1, type='S', code=speciescode) %}
-      <img src="{{ map_url }}" width="100%">
+      <img src="{{ map_url }}" alt="Distribution map" width="100%">
     </div>
 
     <table class="complex_datatable">
       <thead>
         <tr>
-          <th rowspan="2">Region</th>
-          <th colspan="4">Conservation status (CS) of parameters</th>
-          <th rowspan="2" class="important-cell">Current CS</th>
-          <th rowspan="2" class="important-cell">Trend in CS</th>
-          <th rowspan="2">% in region</th>
-          <th rowspan="2">Previous CS</th>
-          <th rowspan="2">Reason for<br>change</th>
+          <th scope="col" rowspan="2">Region</th>
+          <th scope="col" colspan="4">Conservation status (CS) of parameters</th>
+          <th scope="col" rowspan="2" class="important-cell">Current CS</th>
+          <th scope="col" rowspan="2" class="important-cell">Trend in CS</th>
+          <th scope="col" rowspan="2">% in region</th>
+          <th scope="col" rowspan="2">Previous CS</th>
+          <th scope="col" rowspan="2">Reason for<br>change</th>
         </tr>
         <tr>
-          <th>Range</th>
-          <th>Population</th>
-          <th>Habitat</th>
-          <th>Future<br>prospects</th>
+          <th scope="col">Range</th>
+          <th scope="col">Population</th>
+          <th scope="col">Habitat</th>
+          <th scope="col">Future<br>prospects</th>
         </tr>
       </thead>
       <tbody>
@@ -87,7 +87,7 @@
       </header>
 
       {% set map_url=get_maps_url(which=2, type='S', code=speciescode) %}
-      <img src="{{ map_url }}" width="100%">
+      <img src="{{ map_url }}" alt="Distribution map" width="100%">
     </div>
 
     <p>The map shows both Conservation Status and distribution using a 10 km x
@@ -97,20 +97,20 @@
     <table class="complex_datatable">
       <thead>
         <tr>
-          <th rowspan="2">MS</th>
-          <th rowspan="2">Region</th>
-          <th colspan="4">Conservation status of parameters</th>
-          <th rowspan="2" class="important-cell">Current CS</th>
-          <th rowspan="2" class="important-cell">Trend in CS</th>
-          <th rowspan="2">% in region</th>
-          <th rowspan="2">Previous CS</th>
-          <th rowspan="2">Reason for<br>change</th>
+          <th scope="col" rowspan="2">MS</th>
+          <th scope="col" rowspan="2">Region</th>
+          <th scope="col" colspan="4">Conservation status of parameters</th>
+          <th scope="col" rowspan="2" class="important-cell">Current CS</th>
+          <th scope="col" rowspan="2" class="important-cell">Trend in CS</th>
+          <th scope="col" rowspan="2">% in region</th>
+          <th scope="col" rowspan="2">Previous CS</th>
+          <th scope="col" rowspan="2">Reason for<br>change</th>
         </tr>
         <tr>
-          <th>Range</th>
-          <th>Population</th>
-          <th>Habitat</th>
-          <th>Future<br>prospects</th>
+          <th scope="col">Range</th>
+          <th scope="col">Population</th>
+          <th scope="col">Habitat</th>
+          <th scope="col">Future<br>prospects</th>
         </tr>
       </thead>
       <tbody>

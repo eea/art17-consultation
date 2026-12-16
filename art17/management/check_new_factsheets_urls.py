@@ -1,4 +1,4 @@
-import urllib
+import urllib.request
 from time import sleep
 
 import click
@@ -26,7 +26,7 @@ def check_urls(entity_name, model_cls, field):
         pdf_url = f"{base_remote_url}{remote_url}"
         try:
             code = urllib.request.urlopen(pdf_url).getcode()
-        except:  # noqa: E722
+        except (OSError, ValueError):  # URLError is an OSError
             count += 1
             print(f"{count} Error on {pdf_url}")
             continue

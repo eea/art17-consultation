@@ -91,16 +91,18 @@ def can_post_comment(record):
 def can_view_comments(record):
     if EU_ASSESSMENT_MODE:
         return True
-    if record.user:
-        if record.user.has_role("stakeholder"):
-            return True
+    if record.user and record.user.has_role("stakeholder"):
+        return True
     if not current_user.is_authenticated:
         return False
     if is_public_user():
         return False
-    if sta_perm.can() and record.user:
-        if record.user.has_role("assessor") or record.user.has_role("admin"):
-            return False
+    if (
+        sta_perm.can()
+        and record.user
+        and (record.user.has_role("assessor") or record.user.has_role("admin"))
+    ):
+        return False
     return True
 
 

@@ -1,16 +1,16 @@
 <table class="popout-table">
   <tbody>
   <tr>
-    <th>Dataset</th>
+    <th scope="col">Dataset</th>
   {% for region in regions %}
-    <th>
+    <th scope="col">
     {{ region.reg_code }}
     </th>
   {% endfor %}
   </tr>
   {% for dataset,values in data.items() %}
   <tr>
-    <th class="border_right">{{ dataset }}</th>
+    <th scope="row" class="border_right">{{ dataset }}</th>
     {% for r in regions %}
      {% set conclusion=values.get(r.reg_code, {}).get('conclusion', '') %}
      {% set method=values.get(r.reg_code, {}).get('method', '') %}

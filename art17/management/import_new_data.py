@@ -77,7 +77,7 @@ def clean_data(model, data):
                     data[field] = None
                 else:
                     data[field] = ""
-        except:  # noqa: E722
+        except TypeError:  # not a number
             pass
 
 
@@ -109,7 +109,7 @@ def run(**kwargs):
 
     for data_object in data:
         # Filter data_object to only include keys that are actual model columns
-        filtered_data = {k: v for k, v in data_object.items()}
+        filtered_data = dict(data_object.items())
         clean_data(model_class, filtered_data)
 
         try:

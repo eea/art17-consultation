@@ -168,7 +168,7 @@
         {% if can_view_automatic_assessment(dataset) %}
         <tbody class="thead">
           <tr class="section-header">
-            <th class="table-title" colspan="{{ colspan_all }}">
+            <th scope="col" class="table-title" colspan="{{ colspan_all }}">
               <div class="table-separator"></div>
               Automatic Assessments
               <a class="button btn-gray js-toggle-automatic" data-toggle href="#">
@@ -219,7 +219,7 @@
         {% if can_view_manual_assessment(dataset) %}
         <tbody class="thead" id="manual-thead">
           <tr class="section-header">
-            <th class="table-title" colspan="{{ colspan_all }}">
+            <th scope="col" class="table-title" colspan="{{ colspan_all }}">
               <div class="table-separator"></div>
               {% if dataset.schema == '2006' %}
                 ETC/BD biogeographical assessment &amp; users proposed corrections

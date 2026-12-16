@@ -68,23 +68,21 @@ def hide_adm_assessor_username(name):
             RegisteredUser.id == name,
         )
     ).first()
-    if not (current_user.has_role("assessor") or current_user.has_role("admin")):
-        if author:
-            if author.has_role("assessor"):
-                name = "EEA-ETC/BD"
-            elif author.has_role("admin"):
-                name = "Admin"
-            elif author.has_role("stakeholder"):
-                name = "Stakeholder"
-            elif author.has_role("commission"):
-                name = "Commission / EEA"
+    is_eea = current_user.has_role("assessor") or current_user.has_role("admin")
+    if author and not is_eea:
+        if author.has_role("assessor"):
+            name = "EEA-ETC/BD"
+        elif author.has_role("admin"):
+            name = "Admin"
+        elif author.has_role("stakeholder"):
+            name = "Stakeholder"
+        elif author.has_role("commission"):
+            name = "Commission / EEA"
     if author:
         if current_user and author == current_user:
             name = author.name
-        else:
-            if author.has_role("stakeholder"):
-                if not current_user.has_role("admin"):
-                    name = author.institution or "Stakeholder"
+        elif author.has_role("stakeholder") and not current_user.has_role("admin"):
+            name = author.institution or "Stakeholder"
     return name
 
 
@@ -97,16 +95,12 @@ def is_name_changed(name):
             RegisteredUser.id == name,
         )
     ).first()
-    if not (current_user.has_role("assessor") or current_user.has_role("admin")):
-        if author:
-            if author.has_role("assessor"):
-                is_changed = True
-            elif author.has_role("admin"):
-                is_changed = True
-    if author:
-        if author.has_role("stakeholder"):
-            if not current_user.has_role("admin"):
-                is_changed = True
+    is_eea = current_user.has_role("assessor") or current_user.has_role("admin")
+    if author and not is_eea:
+        if author.has_role("assessor") or author.has_role("admin"):
+            is_changed = True
+    if author and author.has_role("stakeholder") and not current_user.has_role("admin"):
+        is_changed = True
     return is_changed
 
 
@@ -370,9 +364,8 @@ class WikiView(views.View):
         check_audit_trail_access(self.section, context.get("dataset"))
         context.update(self.get_context())
 
-        if request.method == "POST":
-            if self.process_post_request():
-                return redirect(context["home_url"])
+        if request.method == "POST" and self.process_post_request():
+            return redirect(context["home_url"])
 
         return render_template(self.template_name, **context)
 
@@ -608,9 +601,8 @@ class GetRevision(WikiView):
             raise PermissionDenied
         try:
             revision_id = int(request.args.get("revision_id"))
-        except:  # noqa: E722
+        except (TypeError, ValueError):
             abort(404)
-        revision_id = request.args.get("revision_id")
         revision = self.section.wiki_change_cls.query.filter_by(
             id=revision_id
         ).first_or_404()

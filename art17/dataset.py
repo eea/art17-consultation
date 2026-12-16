@@ -1467,36 +1467,39 @@ CLEANUP_TABLES = set(
 )
 
 
+CONVERTER_URL = "{scheme}://{host}/Converters/run_conversion?"
+CONVERTER_ANCHOR = "#{subject}{region}"
+
 CONVERTER_URLS = {
     "2006": {
-        "species": "{scheme}://{host}/Converters/run_conversion?"
+        "species": CONVERTER_URL
         + "file={path}/{filename}&conv=24&source=remote#{region}",
-        "habitat": "{scheme}://{host}/Converters/run_conversion?"
+        "habitat": CONVERTER_URL
         + "file={path}/{filename}&conv=23&source=remote#{region}",
     },
     "2012": {
-        "species": "{scheme}://{host}/Converters/run_conversion?"
+        "species": CONVERTER_URL
         + "file={path}/{filename}&conv=354&source=remote"
-        + "#{subject}{region}",
-        "habitat": "{scheme}://{host}/Converters/run_conversion?"
+        + CONVERTER_ANCHOR,
+        "habitat": CONVERTER_URL
         + "file={path}/{filename}&conv=350&source=remote"
-        + "#{subject}{region}",
+        + CONVERTER_ANCHOR,
     },
     "2012bis": {
-        "species": "{scheme}://{host}/Converters/run_conversion?"
+        "species": CONVERTER_URL
         + "file={path}/{filename}&conv=354&source=remote"
-        + "#{subject}{region}",
-        "habitat": "{scheme}://{host}/Converters/run_conversion?"
+        + CONVERTER_ANCHOR,
+        "habitat": CONVERTER_URL
         + "file={path}/{filename}&conv=350&source=remote"
-        + "#{subject}{region}",
+        + CONVERTER_ANCHOR,
     },
     "2018": {
-        "species": "{scheme}://{host}/Converters/run_conversion?"
+        "species": CONVERTER_URL
         + "file={path}/{filename}&conv=593&source=remote"
-        + "#{subject}{region}",
-        "habitat": "{scheme}://{host}/Converters/run_conversion?"
+        + CONVERTER_ANCHOR,
+        "habitat": CONVERTER_URL
         + "file={path}/{filename}&conv=589&source=remote"
-        + "#{subject}{region}",
+        + CONVERTER_ANCHOR,
     },
 }
 

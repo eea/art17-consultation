@@ -78,12 +78,14 @@ CONTRIB_CONCLUSION = {
     "x": "not known",
 }
 
+NOT_REPORTED = ("N/A", "not reported")
+
 TREND_OPTIONS = [
     ("x", "unknown"),
     ("0", "stable"),
     ("+", "increase"),
     ("-", "decrease"),
-    ("N/A", "not reported"),
+    NOT_REPORTED,
 ]
 
 TREND_OPTIONS_OVERALL = [
@@ -91,7 +93,7 @@ TREND_OPTIONS_OVERALL = [
     ("=", "stable"),
     ("+", "imporving"),
     ("-", "declining"),
-    ("N/A", "not reported"),
+    NOT_REPORTED,
 ]
 
 NATURE_OF_CHANGE_OPTIONS = [
@@ -111,7 +113,7 @@ NATURE_OF_CHANGE_OPTIONS = [
         + "or absent data",
     ),
     ("nc", "no change"),
-    ("N/A", "not reported"),
+    NOT_REPORTED,
 ]
 
 HABITAT_OPTIONS = [
@@ -119,7 +121,7 @@ HABITAT_OPTIONS = [
     ("m", "moderate"),
     ("b", "bad"),
     ("u", "unknown"),
-    ("N/A", "not reported"),
+    NOT_REPORTED,
 ]
 
 FAV_REF_OPTIONS = {
@@ -433,12 +435,15 @@ def get_original_record_url(row):
     return url_form
 
 
+LINE_BREAK = "<br/>"
+
+
 def get_title_for_species_country_2024(row):
     s_name, s_info, s_type = "", "", ""
     s_name = row.speciesname or ""
     s_info = ""
     if s_info:
-        s_info = Markup(str(escape(s_info.strip())).replace("\n", "<br/>"))
+        s_info = Markup(str(escape(s_info.strip())).replace("\n", LINE_BREAK))
     # now the species type is stored in presence_new field
     # so we need to use it to get the species type details
     # from EtcDicSpeciesType
@@ -471,7 +476,7 @@ def get_title_for_species_country(row):
         )
     if s_info:
         s_info = Markup("Information provided in the field 2.8.2: ") + Markup(
-            str(escape(s_info)).replace("\n", "<br/>")
+            str(escape(s_info)).replace("\n", LINE_BREAK)
         )
     return s_name, s_info, s_type
 
@@ -506,7 +511,7 @@ def get_title_for_habitat_country(row):
         )
     if s_info:
         s_info = Markup("Information provided in the field 2.7.5: ") + Markup(
-            str(escape(s_info)).replace("\n", "<br/>")
+            str(escape(s_info)).replace("\n", LINE_BREAK)
         )
     return s_name, s_info, s_type
 

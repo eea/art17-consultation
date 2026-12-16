@@ -18,9 +18,12 @@ NUMBER = re.compile(r"^[+-]?\d+([.,]\d+)?$")
 
 
 def escape_formula(value):
-    if isinstance(value, str) and value.startswith(FORMULA_PREFIXES):
-        if not NUMBER.match(value):
-            return "'" + value
+    if (
+        isinstance(value, str)
+        and value.startswith(FORMULA_PREFIXES)
+        and not NUMBER.match(value)
+    ):
+        return "'" + value
     return value
 
 

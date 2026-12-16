@@ -1,48 +1,48 @@
   <tr {% if is_form %}class="form_row"{% endif %}>
     {% if can_view_decision() %}
-      <th rowspan="2"><abbr title="Decision">Dec.</abbr></th>
-      <th rowspan="2"><abbr title="Member State/EU27">MS/EU27</abbr></th>
+      <th scope="col" rowspan="2"><abbr title="Decision">Dec.</abbr></th>
+      <th scope="col" rowspan="2"><abbr title="Member State/EU27">MS/EU27</abbr></th>
     {% else %}
-      <th rowspan="2" colspan="2"><abbr title="Member State/EU27">MS/EU27</abbr></th>
+      <th scope="col" rowspan="2" colspan="2"><abbr title="Member State/EU27">MS/EU27</abbr></th>
     {% endif %}
-    {% if not region %}<th rowspan="2">Reg</th>{% endif %}
+    {% if not region %}<th scope="col" rowspan="2">Reg</th>{% endif %}
 
-    <th rowspan="2">Surface</th>
-    <th rowspan="2"><abbr title="Range conclusion">Range<br/>Concl.</abbr></th>
-    <th rowspan="2">Trend</th>
-    <th rowspan="2" title="Favourable reference value">Ref.</th>
+    <th scope="col" rowspan="2">Surface</th>
+    <th scope="col" rowspan="2"><abbr title="Range conclusion">Range<br/>Concl.</abbr></th>
+    <th scope="col" rowspan="2">Trend</th>
+    <th scope="col" rowspan="2" title="Favourable reference value">Ref.</th>
 
-    <th rowspan="2">Surface</th>
-    <th rowspan="2"><abbr title="Area conclusion">Area<br/>Concl.</abbr></th>
-    <th rowspan="2">Trend</th>
-    <th rowspan="2">Ref.</th>
+    <th scope="col" rowspan="2">Surface</th>
+    <th scope="col" rowspan="2"><abbr title="Area conclusion">Area<br/>Concl.</abbr></th>
+    <th scope="col" rowspan="2">Trend</th>
+    <th scope="col" rowspan="2">Ref.</th>
 
-    <th rowspan="2" title="Structure and Functions">Struct.<br/>func.</th>
-    <th rowspan="2" title="Future prospects">Future<br/>prosp.</th>
+    <th scope="col" rowspan="2" title="Structure and Functions">Struct.<br/>func.</th>
+    <th scope="col" rowspan="2" title="Future prospects">Future<br/>prosp.</th>
 
     {% if dataset.schema == '2006' %}
-      <th rowspan="2" colspan="4">Overall<br/>asses.</th>
+      <th scope="col" rowspan="2" colspan="4">Overall<br/>asses.</th>
     {% else %}
-      <th rowspan="2" title="Current conservation status">Curr. CS<br/>Concl.</th>
-      <th rowspan="2" title="Overall trend in conservation status">Qualifier</th>
-      <th rowspan="2" title="Previous conservation status">Prev. CS<br/>Concl.</th>
-      <th rowspan="2" title="Nature of change">Nat. of ch.</th>
+      <th scope="col" rowspan="2" title="Current conservation status">Curr. CS<br/>Concl.</th>
+      <th scope="col" rowspan="2" title="Overall trend in conservation status">Qualifier</th>
+      <th scope="col" rowspan="2" title="Previous conservation status">Prev. CS<br/>Concl.</th>
+      <th scope="col" rowspan="2" title="Nature of change">Nat. of ch.</th>
     {% endif %}
 
     {% if dataset.schema == '2006' %}
-    <th colspan="2"></th>
+    <th scope="col" colspan="2"></th>
     {% else %}
-    <th colspan="2">Target 1</th>
+    <th scope="col" colspan="2">Target 1</th>
     {% endif %}
-    <th rowspan="2" colspan="2"></th>
+    <th scope="col" rowspan="2" colspan="2"></th>
 
-    <th rowspan="2" colspan="5">{# padding #}</th>
+    <th scope="col" rowspan="2" colspan="5">{# padding #}</th>
   </tr>
   <tr {% if is_form %}class="form_row"{% endif %}>
     {% if dataset.schema != '2006' %}
-    <th title="Contribution to target ">Contrib.</th>
-    <th>Type</th>
+    <th scope="col" title="Contribution to target ">Contrib.</th>
+    <th scope="col">Type</th>
     {% else %}
-    <th colspan="2"></th>
+    <th scope="col" colspan="2"></th>
     {% endif %}
   </tr>

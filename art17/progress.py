@@ -91,7 +91,7 @@ def save_decision(output):
 
 
 def save_conclusion(output, decision, option, conclusion_type):
-    if conclusion_type == "overall assessment":
+    if conclusion_type == DEFAULT_CONCLUSION:
         if option["method"] == "MTX":
             output["method"] = option["range"]
         else:
@@ -164,25 +164,12 @@ class Progress(views.View):
                 if row["species_type_asses"] is not False
             ]
         )
-        return dict(occasional=occasional, present=present)
+        return {"occasional": occasional, "present": present}
 
     def process_title(
         self, subject, region, conclusion_type, cell, presence, comment_counts
     ):
-        title = []
-        try:
-            title.append(
-                "Species: {species}, Region: {region}".format(
-                    species=subject, region=region
-                )
-            )
-        except:  # noqa: E722
-            subject = subject.decode("utf-8")
-            title.append(
-                "Species: {species}, Region: {region}".format(
-                    species=subject, region=region
-                )
-            )
+        title = [f"Species: {subject}, Region: {region}"]
         if presence["present"]:
             title.append("Reported as present by: " + presence["present"])
         if presence["occasional"]:
@@ -215,14 +202,7 @@ class Progress(views.View):
                     + "Unread comments for data sheet info: {wiki}"
                 ).format(**comms)
             )
-        try:
-            title = "\n".join(title)
-            return title
-        except:  # noqa: E722
-            for idx, text in enumerate(title):
-                if type(text) is str:
-                    title[idx] = text.decode("utf-8").encode("utf-8")
-            return "\n".join(title)
+        return "\n".join(title)
 
     def process_cell(
         self,
@@ -307,13 +287,13 @@ class Progress(views.View):
 
         progress_filter_form = ProgressFilterForm(
             MultiDict(
-                dict(
-                    period=period,
-                    group=group,
-                    conclusion=conclusion,
-                    assessor=assessor,
-                    extra=extra,
-                )
+                {
+                    "period": period,
+                    "group": group,
+                    "conclusion": conclusion,
+                    "assessor": assessor,
+                    "extra": extra,
+                }
             )
         )
         progress_filter_form.group.choices = self.get_groups(period)
@@ -337,9 +317,9 @@ class Progress(views.View):
         data_dict = self.setup_objects_and_data(period, group, conclusion, assessor)
         comment_counts = self.get_comment_counts(period)
         ret_dict = {}
-        for subject, region in data_dict.items():
+        for subject, subject_regions in data_dict.items():
             ret_dict[subject] = {}
-            for region, cell_options in region.items():
+            for region, cell_options in subject_regions.items():
                 presence_info = presence.get(subject, {}).get(region, {})
                 cell = self.process_cell(
                     subject,
@@ -386,7 +366,7 @@ class SpeciesProgress(Progress, SpeciesMixin):
             "population",
             "habitat",
             "future prospects",
-            "overall assessment",
+            DEFAULT_CONCLUSION,
         ]
         return list(zip(conclusions, conclusions))
 
@@ -455,7 +435,7 @@ class HabitatProgress(Progress, HabitatMixin):
             "area",
             "future prospects",
             "structure",
-            "overall assessment",
+            DEFAULT_CONCLUSION,
         ]
         return list(zip(conclusions, conclusions))
 
@@ -528,14 +508,14 @@ class HabitatProgress(Progress, HabitatMixin):
 class HabitatProgressTable(HabitatProgress):
     template_name = "progress/habitat_table.html"
 
-    def dispatch_request(self):
-        period = request.args.get("period", 3)
+    def dispatch_request(self, period_param=None, group_param=None):
+        period = period_param or request.args.get("period", 3)
         try:
             int(period)
         except ValueError:
             abort(404)
-        group = request.args.get("group", "Bogs, mires & fens")
-        return super(HabitatProgressTable, self).dispatch_request(period, group)
+        group = group_param or request.args.get("group", "Bogs, mires & fens")
+        return super().dispatch_request(period, group)
 
     @classmethod
     def get_groups(cls, period):
@@ -564,7 +544,7 @@ class ComparisonView(MixinView, views.View):
         current_dataset = request.args.get("period")
         try:
             current_dataset = int(current_dataset)
-        except ValueError:
+        except (TypeError, ValueError):
             abort(404)
         fields = self.mixin.get_progress_fields(conclusion)
         if not fields:

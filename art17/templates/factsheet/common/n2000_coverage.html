@@ -7,16 +7,16 @@
 <table class='table-simple'>
   <thead>
   <tr>
-    <th></th>
+    <th scope="col"></th>
     {% for region in region_codes %}
-    <th>{{ region }}</th>
+    <th scope="col">{{ region }}</th>
     {% endfor %}
   </tr>
   </thead>
   <tbody>
   {% for country, region_pc in coverage.items() %}
   <tr>
-    <th>{{ country }}</th>
+    <th scope="row">{{ country }}</th>
     {% for region in region_codes %}
       <td style="text-align: center">{{ region_pc.get(region, '') }}</td>
     {% endfor %}

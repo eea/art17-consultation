@@ -1,7 +1,7 @@
 <tbody class="thead">
 
   <tr class="section-header">
-    <th class="table-title" colspan="{{ colspan_all }}">
+    <th scope="col" class="table-title" colspan="{{ colspan_all }}">
       {% if dataset.schema == '2006' %}
       ETC/BD treated member states' data
       {% else %}
@@ -13,25 +13,25 @@
   <tr>
 
     {% if show_report_headers %}
-      <th rowspan="2">Species</th>
+      <th scope="col" rowspan="2">Species</th>
     {% endif %}
 
     {% if not country %}
-    <th rowspan="2" colspan="2" title="Member states">MS</th>
+    <th scope="col" rowspan="2" colspan="2" title="Member states">MS</th>
     {% endif %}
-    {% if not region %}<th rowspan="2">Reg</th>{% endif %}
-    <th colspan="4">Range (km<sup>2</sup>)</th>
-    <th colspan="4">Population</th>
-    <th colspan="5">Habitat for the species (km<sup>2</sup>)</th>
-    <th rowspan="2" title="Future prospects">Future<br/>prosp.</th>
+    {% if not region %}<th scope="col" rowspan="2">Reg</th>{% endif %}
+    <th scope="col" colspan="4">Range (km<sup>2</sup>)</th>
+    <th scope="col" colspan="4">Population</th>
+    <th scope="col" colspan="5">Habitat for the species (km<sup>2</sup>)</th>
+    <th scope="col" rowspan="2" title="Future prospects">Future<br/>prosp.</th>
     {% if dataset.schema == '2006' %}
-    <th colspan="4" rowspan="2" title="Overall assessment">
+    <th scope="col" colspan="4" rowspan="2" title="Overall assessment">
       Overall<br/>Assess.
     </th>
     {% else %}
-    <th colspan="4">Overall assessment</th>
+    <th scope="col" colspan="4">Overall assessment</th>
     {% endif %}
-    <th colspan="4" title="Area was calculated in km<sup>2</sup> based on distribution and range spatial data mapped in 10x10km grid."
+    <th scope="col" colspan="4" title="Area was calculated in km<sup>2</sup> based on distribution and range spatial data mapped in 10x10km grid."
         >Areas from gridded maps(km<sup>2</sup>)</th>
 
     {% if dataset.schema == '2006' %}
@@ -43,19 +43,19 @@
 
   <tr>
 
-    <th>Area</th>
-    <th title="Percentage of area of the Range per MS per region">% MS</th>
-    <th title="Short term trend {{ TREND_TOOLTIP }}">Trend</th>
-    <th title="{{ favourable_ref_title('complementary_favourable_range',
+    <th scope="col">Area</th>
+    <th scope="col" title="Percentage of area of the Range per MS per region">% MS</th>
+    <th scope="col" title="Short term trend {{ TREND_TOOLTIP }}">Trend</th>
+    <th scope="col" title="{{ favourable_ref_title('complementary_favourable_range',
         dataset.schema) }}">Ref.</th>
 
-    <th>
+    <th scope="col">
         <div class="popout-wrapper hover">
             <div class="popout size_unit_th right caret">
                 <table class="popout-table">
                     <tr>
-                        <th>Agreed units</th>
-                        <th>Other units</th>
+                        <th scope="col">Agreed units</th>
+                        <th scope="col">Other units</th>
                     </tr>
                     {% for row in objects %}
                     <tr>
@@ -68,39 +68,39 @@
             Size&amp;Unit
         </div>
     </th>
-    <th title="Percentage of Population per MS per region">% MS</th>
-    <th title="Short term trend {{ TREND_TOOLTIP }}">Trend</th>
-    <th title="{{ favourable_ref_title('complementary_favourable_population',
+    <th scope="col" title="Percentage of Population per MS per region">% MS</th>
+    <th scope="col" title="Short term trend {{ TREND_TOOLTIP }}">Trend</th>
+    <th scope="col" title="{{ favourable_ref_title('complementary_favourable_population',
         dataset.schema) }}">Ref.</th>
 
-    <th >Area</th>
-    <th title="Percentage of area of the Habitat per MS per region">% MS</th>
+    <th scope="col" >Area</th>
+    <th scope="col" title="Percentage of area of the Habitat per MS per region">% MS</th>
     {% if dataset.schema == '2006' %}
-    <th></th>
+    <th scope="col"></th>
     {% else %}
-    <th title="Habitat quality {{ HABITAT_TOOLTIP }}">Qual.</th>
+    <th scope="col" title="Habitat quality {{ HABITAT_TOOLTIP }}">Qual.</th>
     {% endif %}
-    <th title="Short term trend {{ TREND_TOOLTIP }}">Trend</th>
-    <th title="Area of suitable habitat for the species
+    <th scope="col" title="Short term trend {{ TREND_TOOLTIP }}">Trend</th>
+    <th scope="col" title="Area of suitable habitat for the species
         (Zero 0 can indicate 'unknown')">Suitable</th>
 
     {% if dataset.schema != '2006' %}
-    <th title="Current conservation status">Curr. CS</th>
-    <th title="Overall trend in conservation status {{ TREND_ALL_TOOLTIP }}">Qualifier</th>
-    <th title="Previous conservation status">Prev. CS</th>
-    <th title="Nature of change
+    <th scope="col" title="Current conservation status">Curr. CS</th>
+    <th scope="col" title="Overall trend in conservation status {{ TREND_ALL_TOOLTIP }}">Qualifier</th>
+    <th scope="col" title="Previous conservation status">Prev. CS</th>
+    <th scope="col" title="Nature of change
     {{ NATURE_TOOLTIP }}">Nat. of ch.</th>
     {% endif %}
 
-    <th title="Range">Range</th>
-    <th title="Percentage of the surface of the Range Map, which has been gridded, per MS, per region">% MS</th>
-    <th title="Distribution">Distrib.</th>
-    <th title="Percentage of the surface of the Distribution Map, which has been gridded, per MS, per region">% MS</th>
+    <th scope="col" title="Range">Range</th>
+    <th scope="col" title="Percentage of the surface of the Range Map, which has been gridded, per MS, per region">% MS</th>
+    <th scope="col" title="Distribution">Distrib.</th>
+    <th scope="col" title="Percentage of the surface of the Distribution Map, which has been gridded, per MS, per region">% MS</th>
 
     {% if dataset.schema == '2006' %}
-    <th>Range</th>
-    <th>Population</th>
-    <th>Habitat</th>
+    <th scope="col">Range</th>
+    <th scope="col">Population</th>
+    <th scope="col">Habitat</th>
     {% endif %}
   </tr>
 

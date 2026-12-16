@@ -15,6 +15,19 @@ from art17.models import Dataset, db
 report = Blueprint("report", __name__)
 
 
+HABITAT_GROUPS_2006 = {
+    "bogs, mires & fens",
+    "coastal habitats",
+    "dunes habitats",
+    "forests",
+    "freshwater habitats",
+    "grasslands",
+    "heath & scrub",
+    "rocky habitats",
+    "sclerophyllous scrub",
+}
+
+
 class Report(views.View):
     def dispatch_request(self):
         period = request.args.get("period") or get_default_period()
@@ -31,7 +44,7 @@ class Report(views.View):
         countries = self.get_countries(period)
         regions = self.get_regions_by_country(period, country)
         report_filter_form = ReportFilterForm(
-            MultiDict(dict(period=period, group=group, country=country, region=region))
+            MultiDict({"period": period, "group": group, "country": country, "region": region})
         )
         report_filter_form.group.choices = self.get_groups(period)
         report_filter_form.country.choices = countries
@@ -71,31 +84,14 @@ class Report(views.View):
         return [period_name, group, country_name, region_name]
 
     def setup_objects_and_data(self, period, group, country, region):
-        GROUPS_2006 = {
-            "Bogs, mires & fens": "bogs, mires & fens",
-            "Coastal habitats": "coastal habitats",
-            "Dunes habitats": "dunes habitats",
-            "Forests": "forests",
-            "Freshwater habitats": "freshwater habitats",
-            "Grasslands": "grasslands",
-            "Heath & scrub": "heath & scrub",
-            "Rocky habitats": "rocky habitats",
-            "Sclerophilus scrub": "sclerophyllous scrub",
-            "bogs, mires & fens": "bogs, mires & fens",
-            "coastal habitats": "coastal habitats",
-            "dunes habitats": "dunes habitats",
-            "forests": "forests",
-            "freshwater habitats": "freshwater habitats",
-            "grasslands": "grasslands",
-            "heath & scrub": "heath & scrub",
-            "rocky habitats": "rocky habitats",
-            "sclerophyllous scrub": "sclerophyllous scrub",
-        }
         filter_args = {}
         if not group:
             return
         if period == "1":
-            group = GROUPS_2006.get(group, group)
+            # the 2006 data has the group names in lower case
+            group_2006 = group.lower().replace("sclerophilus", "sclerophyllous")
+            if group_2006 in HABITAT_GROUPS_2006:
+                group = group_2006
 
         filter_args["dataset_id"] = period
         if country:
