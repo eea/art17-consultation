@@ -215,10 +215,10 @@ def admin_create_ldap():
         flash('User "%s" already registered.' % user_id, "error")
         return redirect(url_for(".admin_create_ldap"))
     initial_data = _get_initial_ldap_data(user_id)
+    if initial_data is None:
+        flash('User "%s" not found in Eionet.' % user_id, "error")
+        return redirect(url_for(".admin_create_ldap"))
     if "_fields_from_ldap" in request.form:
-        if initial_data is None:
-            flash('User "%s" not found in Eionet.' % user_id, "error")
-            return redirect(url_for(".admin_create_ldap"))
         form = Art17LDAPRegisterForm(ImmutableMultiDict(initial_data))
     else:
         form = Art17LDAPRegisterForm(

@@ -381,7 +381,11 @@ class Summary(ConclusionView, views.View):
                         fresh_new_record = manual_assessment
                     manual_assessment = None
                 else:
+                    region_of_record = manual_assessment.region
                     manual_form.populate_obj(manual_assessment)
+                    # the form sends the region as a hidden field: an edit
+                    # must not move the assessment to another region
+                    manual_assessment.region = region_of_record
                     manual_assessment.last_update = datetime.now().strftime(DATE_FORMAT)
                     db.session.add(manual_assessment)
                     db.session.commit()

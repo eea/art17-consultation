@@ -167,26 +167,26 @@ $(function() {
                 switch (comment.attr('class')) {
                     case 'cmnt-owned':
                         comment.attr('class', 'cmnt-deleted');
-                        comment.find('.cmnt-type').html('Deleted');
-                        clicked_button.html('Undelete');
+                        comment.find('.cmnt-type').text('Deleted');
+                        clicked_button.text('Undelete');
                         comment.find('.edit-btn').hide()
                         break;
                     case 'cmnt-deleted':
                         comment.attr('class', 'cmnt-owned');
-                        comment.find('.cmnt-type').html('Your comment');
-                        clicked_button.html('Delete');
+                        comment.find('.cmnt-type').text('Your comment');
+                        clicked_button.text('Delete');
                         comment.find('.edit-btn').show()
                         comment.find('.cancel-edit').hide()
                         break;
                     case 'cmnt-notread':
                         comment.attr('class', 'cmnt-read');
-                        comment.find('.cmnt-type').html('Read');
-                        clicked_button.html('Mark as unread');
+                        comment.find('.cmnt-type').text('Read');
+                        clicked_button.text('Mark as unread');
                         break;
                     case 'cmnt-read':
                         comment.attr('class', 'cmnt-notread');
-                        comment.find('.cmnt-type').html('Unread');
-                        clicked_button.html('Mark as read');
+                        comment.find('.cmnt-type').text('Unread');
+                        clicked_button.text('Mark as read');
                         break;
                 }
             }
@@ -398,9 +398,9 @@ $(document).ready(function () {
 
         var updateSelect = function () {
             if ($(this).val()) {
-                $(preview).children('.selected-value').removeClass('hidden').html( $(this).val() );
+                $(preview).children('.selected-value').removeClass('hidden').text( $(this).val() );
             } else {
-                $(preview).children('.selected-value').addClass('hidden').html( $(this).val() );
+                $(preview).children('.selected-value').addClass('hidden').text( $(this).val() );
             }
         };
 
@@ -429,9 +429,9 @@ $(document).ready(function () {
             if (previewValue == 'radio') {
                 var checked = $(radios).filter(':checked');
                 if ($(checked).val())
-                    $(preview).children('.selected-value').removeClass('hidden').html($(checked).val());
+                    $(preview).children('.selected-value').removeClass('hidden').text($(checked).val());
                 else
-                    $(preview).children('.selected-value').addClass('hidden').html('');
+                    $(preview).children('.selected-value').addClass('hidden').text('');
             }
             prevSecondClick = event.currentTarget;
         };
@@ -457,10 +457,10 @@ $(document).ready(function () {
         var update = function (size, unit) {
             if ($(size).val() || $(unit).val()) {
                 var concat = $(unit).val() +" " + $(size).val() + " ";
-                $(preview).children('.selected-value').removeClass('hidden').html( concat );
+                $(preview).children('.selected-value').removeClass('hidden').text( concat );
                 $(preview).children('.fa').addClass('hidden');
             } else {
-                $(preview).children('.selected-value').addClass('hidden').html("");
+                $(preview).children('.selected-value').addClass('hidden').text("");
                 $(preview).children('.fa').removeClass('hidden');
             }
         };
@@ -493,10 +493,10 @@ $(document).ready(function () {
         var update = function (min, max, best) {
             if ($(min).val() || $(max).val() || $(best).val()) {
                 var concat =  $(min).val() + " | " + $(max).val() + " | " + $(best).val() ;
-                $(preview).children('.selected-value').removeClass('hidden').html( concat );
+                $(preview).children('.selected-value').removeClass('hidden').text( concat );
                 $(preview).children('.fa').addClass('hidden');
             } else {
-                $(preview).children('.selected-value').addClass('hidden').html("");
+                $(preview).children('.selected-value').addClass('hidden').text("");
                 $(preview).children('.fa').removeClass('hidden');
             }
         };
@@ -608,6 +608,9 @@ $(document).ready(function () {
 
         var container = $(this).closest('.popout');
         var url = $(this).data('url');
+        if (!url || !isSameOrigin(url)) {
+            return;
+        }
 
         $(this).after("<i class='fa fa-spinner fa-spin'></i>");
         $.ajax({

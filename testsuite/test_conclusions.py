@@ -1161,3 +1161,40 @@ def test_update_decision(
     if status_code == 200:
         assert resp.json["success"] == success
         assert resp.json.get("error", "") == message
+
+
+def test_edit_does_not_move_the_assessment(app, client, set_auth, setup_edit):
+    # the region of the edit form is a hidden field: a changed value is ignored
+    config = models.Config.query.one()
+    config.start_date = date.today() - timedelta(days=10)
+    config.end_date = date.today() - timedelta(days=1)
+    models.db.session.commit()
+    create_user("someuser", ["stakeholder"])
+    user_obj = create_user("otheruser", ["assessor"])
+    force_login(client, user_obj.fs_uniquifier)
+
+    request_args = [
+        "/species/summary/",
+        {
+            "period": 6,
+            "group": "Mammals",
+            "subject": "Canis lupus",
+            "region": "ALP",
+            "action": "edit",
+            "edit_user": "someuser",
+            "edit_region": "ALP",
+        },
+    ]
+    post_params = {
+        "region": "CON",
+        "method_population": "2GD",
+        "conclusion_population": "FV",
+        "submit": "update",
+    }
+    resp = client.post(*get_request_params("post", request_args, post_params))
+    assert resp.status_code == 302
+    record = models.SpeciesManualAssessment.query.filter_by(
+        dataset_id=6, user_id="someuser"
+    ).one()
+    assert record.region == "ALP"
+    assert record.conclusion_population == "FV"
