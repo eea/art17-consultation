@@ -1,5 +1,5 @@
 <td class="number border_left">
-  {{ row.habitat_surface_area|str2num('')|safe }}
+  {{ row.habitat_surface_area|str2num('') }}
 </td>
 
 {% set classes=CONCLUSION_CLASSES.get(row.conclusion_habitat, '') %}
@@ -17,5 +17,5 @@
 </td>
 
 <td class="number border_right">
-  {{ row.complementary_suitable_habitat|str2num('')|safe }}
+  {{ row.complementary_suitable_habitat|str2num('') }}
 </td>

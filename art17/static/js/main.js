@@ -145,7 +145,7 @@ $(function() {
     $('body').on('click', '#show-map', function(evt) {
         var url = $(this).data('url');
         if (url != "") {
-            title = "Map";
+            var title = "Map";
             var params = "left=400,top=100,width=800,height=650," +
                             "toolbar=0,resizable=0,scrollbars=0";
             window.open(url, title, params).focus();
@@ -223,8 +223,8 @@ $(document).ready(function () {
     event.stopPropagation();
     $(this).addClass('selected')
     .siblings('.selected').removeClass('selected');
-    revision_id = $(this).attr('id');
-    url = $(this).attr('href');
+    var revision_id = $(this).attr('id');
+    var url = $(this).attr('href');
     var request = $.ajax({
         type: "GET",
         url: url,
@@ -412,7 +412,7 @@ $(document).ready(function () {
 
         var updateRadio = function (event) {
             event.stopPropagation();
-            conclusionClass = $(this).data('class');
+            var conclusionClass = $(this).data('class');
             // Match selected conclusion
             $(preview).removeClass(currentClass);
             if (currentClass != conclusionClass) {

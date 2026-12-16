@@ -306,7 +306,7 @@ class Summary(ConclusionView, views.View):
             action=action,
         )
         manual_form.region.choices = self.get_regions(period, subject, True)
-        if period != "4":
+        if period != 4:
             manual_form.region.choices = manual_form.region.choices[1:]
         if not request.form.get("region"):
             manual_form.region.process_data(region or manual_form.region.data)

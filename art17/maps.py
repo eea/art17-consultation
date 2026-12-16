@@ -1,5 +1,4 @@
 import base64
-import urllib
 import urllib.parse
 
 import flask
@@ -102,33 +101,6 @@ def species_config_xml():
         else:
             return ""
 
-    def get_coordinates(
-        region="/MED/",
-        qstring="/FR|RO|IT/",
-        url="http://merlin.eea.europa.eu/cgi-bin/art17wsQ?%s",
-    ):
-        """open url and sort coordinates"""
-        params = urllib.urlencode(
-            {
-                "mode": "ITEMNQUERY",
-                "LAYER": "Europe_BIOGEO_MERGE30Jan",
-                "qlayer": "Europe_BIOGEO_MERGE30Jan",
-                "qitem": "Country",
-                "rg": region,
-                "qstring": qstring,
-            }
-        )
-        f = urllib.urlopen(url % params)
-        line = f.readline()
-        minx, miny, maxx, maxy = line.split()
-        for line in f.readlines():
-            cur_minx, cur_miny, cur_maxx, cur_maxy = line.split()
-            minx = min(minx, cur_minx)
-            maxx = max(maxx, cur_maxx)
-            miny = min(miny, cur_miny)
-            maxy = max(maxy, cur_maxy)
-        return [minx, miny, maxx, maxy]
-
     for res in results:
         if res.eu_country_code == "UK":
             country = "GB"
@@ -147,8 +119,6 @@ def species_config_xml():
             )
         )
 
-    qstring = "/%s/" % "|".join(countries)  # noqa: F841
-    # extent = get_coordinates(region, qstring)
     extent = [2635945.400202, 1385857.104555, 6084637.867846, 5307244.006638]
 
     rows = (
@@ -280,8 +250,6 @@ def habitats_config_xml():
             )
         )
 
-    qstring = "/%s/" % "|".join(countries)  # noqa: F841
-    # extent = get_coordinates(region, qstring)
     extent = [2635945.400202, 1385857.104555, 6084637.867846, 5307244.006638]
 
     body = flask.render_template(
