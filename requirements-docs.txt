@@ -1,0 +1,5 @@
+-r requirements.txt
+# the user guide (docs/), not needed by the app
+rst2pdf==0.105
+Sphinx==9.2.0
+

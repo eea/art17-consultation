@@ -1,0 +1,19 @@
+{% extends 'layout.html' %}
+
+
+{% block breadcrumbs %}
+  {% from '_macros.html' import breadcrumbs %}
+  {{ breadcrumbs(APP_BREADCRUMBS + [
+      ('log out', None),
+    ]) }}
+{% endblock %}
+
+
+{% block content %}
+  <h1>Log out</h1>
+  <form method="post" action="{{ url_for('auth.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p>Do you want to log out?</p>
+    <button class="btn-blue btn-primary" type="submit">Log out</button>
+  </form>
+{% endblock content %}

@@ -15,7 +15,7 @@ from flask import (
     url_for,
 )
 from flask_login import current_user as c_user
-from flask_login import login_required, login_user, logout_user
+from flask_login import login_user, logout_user
 from flask_mail import Message
 from flask_principal import PermissionDenied
 from flask_security import user_registered
@@ -463,7 +463,14 @@ def dataset_edit(dataset_id):
 
 @login_manager.user_loader
 def load_user(id=None):
-    return models.db.session.get(models.RegisteredUser, id)
+    """The session holds the user's fs_uniquifier (see RegisteredUser.get_id):
+    sessions end when it changes (new password) or the user is deactivated."""
+    if not id:
+        return None
+    user = models.RegisteredUser.query.filter_by(fs_uniquifier=id).first()
+    if user is None or not user.is_active:
+        return None
+    return user
 
 
 @auth.before_request
@@ -508,6 +515,15 @@ def login():
 
         try:
             models.RegisteredUser.try_login(username, password)
+            if user and not user.is_ldap:
+                # An EIONET account with the same username as a local account:
+                # the local account opens only with its own (local) password.
+                current_app.logger.warning(
+                    "EIONET login %r refused for the local account", username
+                )
+                if not try_local_login(username, password):
+                    flash("Invalid username or password. Please try again.", "danger")
+                    return render_template("login.html", form=form)
         except ldap.INVALID_CREDENTIALS:
             if not try_local_login(username, password):
                 flash("Invalid username or password. Please try again.", "danger")
@@ -546,7 +562,13 @@ def login():
             models.db.session.add(user)
             add_default_role(user)
             models.db.session.commit()
-        login_user(user)
+        if not login_user(user):
+            # deactivated by an admin
+            flash(
+                "Your account is not active. Please contact the administrator.",
+                "danger",
+            )
+            return render_template("login.html", form=form)
         g.user = user
         flash("You have successfully logged in.", "success")
         return redirect(url_for(HOMEPAGE_VIEW_NAME))
@@ -557,11 +579,15 @@ def login():
     return render_template("login.html", form=form)
 
 
-@auth.route("/auth/logout", methods=["GET"])
-@login_required
+@auth.route("/auth/logout", methods=["GET", "POST"])
 def logout():
-    logout_user()
-    return redirect(url_for(HOMEPAGE_VIEW_NAME))
+    # a POST (with the CSRF token): a link on another site cannot log users out
+    if request.method == "POST":
+        logout_user()
+        return redirect(url_for(HOMEPAGE_VIEW_NAME))
+    if current_user.is_anonymous:
+        return redirect(url_for(HOMEPAGE_VIEW_NAME))
+    return render_template("auth/logout.html")
 
 
 @auth.route("/auth/reset/<token>", methods=["POST"])

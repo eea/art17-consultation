@@ -24,7 +24,7 @@
 
 </form>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
   $(document).ready(function() {
     $('.select2-period').select2({
       placeholder: 'Search period...',

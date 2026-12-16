@@ -3,7 +3,7 @@
     <title>Map</title>
     <meta http-equiv="content-type" content="text/html;charset=utf-8">
     <script src="{{ url_for('static', filename='js/maps/AC_OETags.js') }}"></script>
-    <script>
+    <script nonce="{{ csp_nonce() }}">
         var requiredMajorVersion = 9;
         var requiredMinorVersion = 0;
         var requiredRevision = 0;
@@ -17,7 +17,7 @@
 </head>
 <body>
     <script src="{{ url_for('static', filename='js/maps/swfobject.js') }}"></script>
-    <script>
+    <script nonce="{{ csp_nonce() }}">
     <!--
         function openNewWindow(URLtoOpen, windowName, windowFeatures) {
         // open a child popup
@@ -66,7 +66,7 @@
     </noscript>
 
     <div id="flashcontent">
-        <script>
+        <script nonce="{{ csp_nonce() }}">
             childPopups  = new Array();
             childPopupNr = 0;
             var flamingo_swf = {{ url_for('static',

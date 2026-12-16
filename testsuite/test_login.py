@@ -54,7 +54,7 @@ def test_local_user_logs_in_and_sha1_hash_is_upgraded(
     assert _user("foo").password.startswith("$argon2")
 
     # the upgraded hash keeps working
-    client.get(flask.url_for("auth.logout"))
+    client.post(flask.url_for("auth.logout"))
     assert _login(client, "foo", "p455w4rd").status_code == 302
 
 
@@ -188,3 +188,70 @@ def test_flask_security_login_redirects_to_art17_login(app, set_auth, client):
     )
     assert response.status_code == 302
     assert response.location.endswith(flask.url_for("auth.login", _external=False))
+
+
+def test_inactive_user_cannot_log_in(app, set_auth, client, ldap_rejects):
+    user = create_user("foo")
+    _set_password("foo", ldap_salted_sha1.hash("p455w4rd"))
+    user.active = False
+    models.db.session.commit()
+
+    response = _login(client, "foo", "p455w4rd")
+
+    assert response.status_code == 200
+    assert "Your account is not active" in response.text
+
+
+def test_session_ends_when_deactivated_or_password_changes(app):
+    from art17.auth.views import load_user
+
+    user = create_user("foo")
+    session_id = user.get_id()
+    assert load_user(session_id) == user
+
+    user.password = "new hash"
+    models.db.session.commit()
+    assert load_user(session_id) is None
+    assert load_user(user.get_id()) == user
+
+    session_id = user.get_id()
+    user.active = False
+    models.db.session.commit()
+    assert load_user(session_id) is None
+    assert load_user(user.get_id()) is None
+
+
+def test_eionet_login_does_not_open_local_account(app, set_auth, client, ldap_conn):
+    # LDAP accepts the password of an EIONET account named like a local user
+    create_user("foo")
+    _set_password("foo", ldap_salted_sha1.hash("local-pw"))
+
+    response = _login(client, "foo", "eionet-pw")
+    assert response.status_code == 200
+    assert "Invalid username or password" in response.text
+
+    # the local password still works
+    assert _login(client, "foo", "local-pw").status_code == 302
+
+
+def test_logout_needs_a_post(app, set_auth, client, ldap_rejects):
+    create_user("foo")
+    _set_password("foo", ldap_salted_sha1.hash("p455w4rd"))
+    _login(client, "foo", "p455w4rd")
+
+    # a link (GET) only shows a confirmation page
+    page = client.get(flask.url_for("auth.logout"))
+    assert page.status_code == 200
+    assert "Do you want to log out?" in page.text
+    assert "You are logged in as" in client.get("/").text
+
+    client.post(flask.url_for("auth.logout"))
+    assert "You are logged in as" not in client.get("/").text
+
+
+def test_username_characters_are_restricted(app, set_auth, client, ldap_user_info):
+    page = client.get(flask.url_for("auth.register_local"))
+    form = next(f for f in page.forms.values() if "id" in f.fields)
+    form["id"] = "a');alert(1);('"
+    response = form.submit()
+    assert "The username can contain only letters" in response.text

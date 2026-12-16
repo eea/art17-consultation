@@ -1,3 +1,52 @@
+// Actions that change data are POST requests with the CSRF token, and only
+// ever to this site (links in user content cannot trigger them).
+var isSameOrigin = function (url) {
+    var link = document.createElement('a');
+    link.href = url;
+    return link.origin === window.location.origin;
+};
+
+var postTo = function (url) {
+    if (!isSameOrigin(url)) {
+        return;
+    }
+    var form = $('<form method="post"></form>').attr('action', url);
+    $('<input type="hidden" name="csrf_token">')
+        .val(window.ART17_CSRF_TOKEN)
+        .appendTo(form);
+    form.appendTo('body').trigger('submit');
+};
+
+$(function () {
+    // links that change data: <a class="post-link" href="...">
+    $('body').on('click', '.post-link', function (evt) {
+        evt.preventDefault();
+        var message = $(this).data('confirm');
+        if (message && !confirm(message)) {
+            return;
+        }
+        postTo($(this).attr('href'));
+    });
+
+    // replaces the inline onclick handlers (Content-Security-Policy)
+    $('body').on('click', '.js-open-modal', function (evt) {
+        evt.preventDefault();
+        openModal($(this).data('url'));
+    });
+    $('body').on('click', '.js-close-modal', function (evt) {
+        evt.preventDefault();
+        closeModal();
+    });
+    $('body').on('click', '.js-toggle-history', function (evt) {
+        evt.preventDefault();
+        toggleHistory();
+    });
+    $('body').on('click', '.js-toggle-automatic', function (evt) {
+        evt.preventDefault();
+        $('#automatic_body').toggleClass('hidden');
+    });
+});
+
 // TODO: split this file
 
 $(function () {
@@ -63,11 +112,14 @@ $(function() {
     $('body').on('click', '.delete-btn', function (evt) {
         evt.preventDefault();
         var url = $(this).attr('href');
-        var request = $.ajax({
-            type: "GET",
+        if (!isSameOrigin(url)) {
+            return;
+        }
+        $.ajax({
+            type: "POST",
             url: url,
-            dataType: "script"
-        }).done(function (msg) { location.reload(); });
+            dataType: "text"
+        }).done(function () { location.reload(); });
     });
 
     $('body').on('click', '.popup-btn', function(evt) {
@@ -102,15 +154,18 @@ $(function() {
 });
 
 $(function() {
-    $('.comment-section').on('click', '.btn-text', function(evt) {
+    $('.comment-section').on('click', '.btn-text:not(.edit-btn)', function(evt) {
         evt.preventDefault();
         var clicked_button = $(this);
         var comment = clicked_button.parent().parent();
         var url = clicked_button.attr('href');
+        if (!url || !isSameOrigin(url)) {
+            return;
+        }
         var request = $.ajax({
-            type: "GET",
+            type: "POST",
             url: url,
-            dataType: "script",
+            dataType: "text",
             success: function(result) {
                 switch (comment.attr('class')) {
                     case 'cmnt-owned':
@@ -230,8 +285,7 @@ $(document).ready(function () {
         evt.preventDefault();
         var confirm_del = confirm("Are you sure you want to permanently delete this record?");
         if (confirm_del) {
-            var href = $(this).attr('href');
-            window.location = href;
+            postTo($(this).attr('href'));
         }
     });
 });
@@ -495,6 +549,13 @@ $(function() {
  });
 
 // jQuery Power Tip
+// PowerTip shows its text as HTML. The titles hold data (user names, Member
+// State texts): escape everything, then keep only plain formatting tags.
+var safeTooltip = function (text) {
+    var escaped = $('<div>').text(text).html();
+    return escaped.replace(/&lt;(\/?)(br|sup|sub|b|i|em|strong)\s*\/?&gt;/gi, '<$1$2>');
+};
+
 $(document).ready(function() {
     $(".complex_datatable td, .complex_datatable th").each(function() {
         var type = $(this).data('tooltip');
@@ -507,7 +568,7 @@ $(document).ready(function() {
             case 'mouseover':
                 var tooltip = $(this).attr('title');
                 if (tooltip) {
-                    tooltip = tooltip.replace(/\n/g, '<br />'); // Replace line break with <br />
+                    tooltip = safeTooltip(tooltip).replace(/\n/g, '<br />'); // Replace line break with <br />
                     $(this).data('powertip', tooltip);
                     $(this).powerTip({
                         placement: place,
@@ -536,7 +597,7 @@ $(document).ready(function() {
             default:
                 var tooltip = $(this).attr('title');
                 if (tooltip) {
-                    tooltip = tooltip.replace(/\n/g, '<br />'); // Replace line break with <br />
+                    tooltip = safeTooltip(tooltip).replace(/\n/g, '<br />'); // Replace line break with <br />
                     $(this).data('powertip', tooltip);
                     $(this).powerTip({
                         placement: place,

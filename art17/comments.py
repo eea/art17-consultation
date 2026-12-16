@@ -98,7 +98,7 @@ def can_view_comments(record):
         return False
     if is_public_user():
         return False
-    if sta_perm.can():
+    if sta_perm.can() and record.user:
         if record.user.has_role("assessor") or record.user.has_role("admin"):
             return False
     return True
@@ -215,6 +215,27 @@ class CommentsList(views.View):
         else:
             flash("Please enter a valid comment.")
 
+    def get_record_comment(self, comment_id):
+        """A comment of the record in the URL (404 for any other comment)."""
+        comment = db.session.get(self.model_comment_cls, comment_id)
+        if comment is None or comment.record is not self.record:
+            abort(404)
+        return comment
+
+    def process_action(self):
+        """Mark as read/unread, delete/undelete, permanently delete (POST)."""
+        if request.args.get("toggle"):
+            self.toggle_read(self.get_record_comment(request.args["toggle"]))
+        if request.args.get("delete"):
+            comment = self.get_record_comment(request.args["delete"])
+            if request.args.get("perm"):
+                if not can_delete_comment(comment):
+                    raise PermissionDenied
+                db.session.delete(comment)
+                db.session.commit()
+            else:
+                self.toggle_delete(comment)
+
     def dispatch_request(self, period, subject, region, user):
         try:
             int(period)
@@ -224,12 +245,22 @@ class CommentsList(views.View):
         self.record = self.get_manual_record(period, subject, region, user, MS)
         if not self.record:
             abort(404)
+        if not can_view_comments(self.record):
+            raise PermissionDenied
+        home_url = self.get_home_url(
+            subject=subject, region=region, user=user, MS=MS, period=period
+        )
         edited_comment = None
         if request.args.get("edit"):
-            edit_id = request.args.get("edit")
-            edited_comment = db.session.get(self.model_comment_cls, edit_id)
+            edited_comment = self.get_record_comment(request.args["edit"])
             if not can_edit_comment(edited_comment):
                 raise PermissionDenied
+
+        if request.method == "POST" and (
+            request.args.get("toggle") or request.args.get("delete")
+        ):
+            self.process_action()
+            return redirect(home_url)
 
         if request.method == "POST":
             form = CommentForm(request.form)
@@ -238,25 +269,8 @@ class CommentsList(views.View):
                     hash = "#comment-%s" % edited_comment.id
                 else:
                     hash = "#theform"
-                return redirect(
-                    self.get_home_url(
-                        subject=subject, region=region, user=user, MS=MS, period=period
-                    )
-                    + hash
-                )
+                return redirect(home_url + hash)
         else:
-            if request.args.get("toggle"):
-                comment = db.session.get(self.model_comment_cls, request.args["toggle"])
-                self.toggle_read(comment)
-            if request.args.get("delete"):
-                comment = db.session.get(self.model_comment_cls, request.args["delete"])
-                permanently = request.args.get("perm", 0)
-                if permanently:
-                    db.session.delete(comment)
-                    db.session.commit()
-                else:
-                    self.toggle_delete(comment)
-
             if edited_comment:
                 form_data = MultiDict({"comment": edited_comment.comment})
             else:
@@ -268,9 +282,7 @@ class CommentsList(views.View):
             record=self.record,
             form=form,
             edited_comment=edited_comment,
-            home_url=self.get_home_url(
-                subject=subject, region=region, user=user, MS=MS, period=period
-            ),
+            home_url=home_url,
         )
         response = make_response(html_content)
         response.headers["X-Frame-Options"] = "SAMEORIGIN"
@@ -302,10 +314,17 @@ class UserSummary(views.View):
     template = "history/history.html"
 
     def dispatch_request(self):
+        from art17.summary.permissions import can_view_manual_assessment
+
         if not current_user.is_authenticated:
             raise PermissionDenied
         period = request.args.get("period") or get_default_period()
         period_obj = db.session.get(Dataset, period)
+        if period_obj is None:
+            abort(404)
+        # the latest assessments, with the same visibility as the summary pages
+        if not (admin_perm.can() or can_view_manual_assessment(period_obj)):
+            raise PermissionDenied
         history = self.get_history(period)
         return render_template(
             self.template,

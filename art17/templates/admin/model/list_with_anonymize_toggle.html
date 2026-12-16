@@ -25,9 +25,15 @@
           </td>
           <td>
             {% if admin_view.is_anonymization_enabled() %}
-              <a href="{{ get_url('.toggle_anonymization', state='off') }}">Disable anonymization</a>
+              <form method="post" action="{{ get_url('.toggle_anonymization', state='off') }}" style="display: inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-link p-0">Disable anonymization</button>
+              </form>
             {% else %}
-              <a href="{{ get_url('.toggle_anonymization', state='on') }}">Enable anonymization</a>
+              <form method="post" action="{{ get_url('.toggle_anonymization', state='on') }}" style="display: inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-link p-0">Enable anonymization</button>
+              </form>
             {% endif %}
           </td>
           <td>

@@ -1,4 +1,5 @@
 import os
+import re
 
 from flask import abort, current_app, flash, redirect, request, session, url_for
 from flask_admin import BaseView, expose
@@ -10,6 +11,19 @@ from art17.common import admin_perm
 from art17.models import Role
 
 
+# A text cell starting with one of these is run as a formula by spreadsheet
+# programs (CSV/XLSX exports hold names and comments typed by users).
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+NUMBER = re.compile(r"^[+-]?\d+([.,]\d+)?$")
+
+
+def escape_formula(value):
+    if isinstance(value, str) and value.startswith(FORMULA_PREFIXES):
+        if not NUMBER.match(value):
+            return "'" + value
+    return value
+
+
 class ProtectedModelView(ModelView):
 
     def is_accessible(self):
@@ -17,6 +31,9 @@ class ProtectedModelView(ModelView):
 
     def inaccessible_callback(self, name, **kwargs):
         return abort(404)
+
+    def get_export_value(self, model, name):
+        return escape_formula(super().get_export_value(model, name))
 
 
 class AnonymizationMixin(ProtectedModelView):
@@ -26,15 +43,13 @@ class AnonymizationMixin(ProtectedModelView):
     anonymization_default = True
 
     def is_anonymization_enabled(self):
-        val = request.args.get("anonymize")
-        if val is not None:
-            session[self.anonymization_session_key] = val in ("1", "true", "on", "yes")
+        # changed only with the (POST) toggle below
         return session.get(self.anonymization_session_key, self.anonymization_default)
 
-    @expose("/toggle-anonymization/<state>")
+    @expose("/toggle-anonymization/<state>", methods=("POST",))
     def toggle_anonymization(self, state):
         session[self.anonymization_session_key] = state == "on"
-        return redirect(request.referrer or self.get_url(".index_view"))
+        return redirect(self.get_url(".index_view"))
 
     def _reset_export_anonymization(self):
         self._anonymized_aliases = {field: {} for field in self.anonymized_fields}
@@ -68,9 +83,20 @@ class AnonymizationMixin(ProtectedModelView):
 
 class FileUploadView(BaseView):
 
+    """Off unless ADMIN_UPLOADS_ENABLED: it writes files on the server."""
+
+    def is_visible(self):
+        return bool(current_app.config.get("ADMIN_UPLOADS_ENABLED"))
+
+    def is_accessible(self):
+        return self.is_visible() and admin_perm.can()
+
+    def inaccessible_callback(self, name, **kwargs):
+        return abort(404)
+
     @expose("/", methods=("GET", "POST"))
     def index(self):
-        if not admin_perm.can():
+        if not self.is_accessible():
             return abort(404)
 
         if request.method == "POST" and "file" in request.files:

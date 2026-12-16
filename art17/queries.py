@@ -18,10 +18,10 @@ FROM ((SELECT   RS4.level2_code,
                                   AND (RS3.{join_column} = RS2.{join_column}))
                         INNER JOIN data_pressures_threats AS RS1
                                 ON RS3.regionhash = RS1.{regionhash_column}
-                 WHERE (((RS2.country<>'GR') And (RS3.{subject_column}) = '{subject}')
+                 WHERE (((RS2.country<>'GR') And (RS3.{subject_column}) = :subject)
                       AND (RS2.use_for_statistics = True)
                       AND (Not (RS1.pressurecode) In ('U','X'))
-                      AND ((RS1.type_pressure)='{pressure_type}')
+                      AND ((RS1.type_pressure)=:pressure_type)
                       AND ((RS1.rankingcode)='H')))  AS RS4
        GROUP BY RS4.level2_code)  AS A
        INNER JOIN   (SELECT COUNT(T.region) AS pl2_tot,
@@ -38,10 +38,10 @@ FROM ((SELECT   RS4.level2_code,
                              INNER JOIN data_pressures_threats AS RS1
                                      ON RS3.regionhash = RS1.{regionhash_column}
                              WHERE (((RS2.country<>'GR')
-                                    And (RS3.{subject_column}) = '{subject}')
+                                    And (RS3.{subject_column}) = :subject)
                                     AND (RS2.use_for_statistics = True)
                                     AND (Not (RS1.pressurecode) In ('U','X'))
-                                    AND ((RS1.type_pressure)='{pressure_type}')
+                                    AND ((RS1.type_pressure)=:pressure_type)
                                     AND ((RS1.rankingcode)='H'))) AS T)  AS B
               ON A.pl2_set = B.pl2_set)
        LEFT JOIN lu_threats AS C
@@ -90,7 +90,7 @@ INNER JOIN data_habitats_check_list AS B
                   AND ( A.region = B.region )
                   AND ( A.habitatcode = B.habitatcode )
 WHERE  A.use_for_statistics = true
-       AND A.habitatcode = '{subject}'
+       AND A.habitatcode = :subject
        AND A.country <> 'GR'
 ORDER BY country;
 """
@@ -242,7 +242,7 @@ FROM   data_species_regions_MS_level AS A
                ON ( A.{join_column} = B.{join_column} )
                   AND ( A.region = B.region )
                   AND ( A.country = B.country )
-WHERE B.{subject_column} = '{subject}'
+WHERE B.{subject_column} = :subject
       AND A.use_for_statistics = True
       AND A.country <> 'GR'
 ORDER BY country;
@@ -262,7 +262,7 @@ FROM ({checklist_table} AS RS3
             ON (RS1.{regionhash_column} = RS2.regionhash)
 WHERE (RS2.use_for_statistics = True)
          {extra}
-         AND (RS3.{subject_column} = '{subject}')
+         AND (RS3.{subject_column} = :subject)
          AND (RS1.rankingcode = 'H')
          AND NOT (RS1.measurecode LIKE '1%%')
 GROUP BY RS1.measurecode) AS A
@@ -276,7 +276,7 @@ INNER JOIN
             ON (RS1.{regionhash_column} = RS2.regionhash)
         WHERE (RS2.use_for_statistics = True)
               {extra}
-              AND (RS3.{subject_column} = '{subject}')
+              AND (RS3.{subject_column} = :subject)
               AND (RS1.rankingcode = 'H')
               AND NOT (RS1.measurecode LIKE '1%%')) AS B
        ON (A.pl2_set = B.pl2_set))
@@ -289,7 +289,7 @@ LIMIT 10;
 N2K_QUERY = """
    SELECT DISTINCT Max(A.annex_II) LIKE 'Y%%' AS cond
    FROM data_species_check_list A
-   WHERE A.assessment_speciesname = '{subject}'
+   WHERE A.assessment_speciesname = :subject
    GROUP BY A.assessment_speciesname;
 """
 
@@ -309,12 +309,12 @@ ANNEX_QUERY = """
          ELSE ''
          END AS annex_V
   FROM data_species_check_list A
-  WHERE A.assessment_speciesname = '{subject}'
+  WHERE A.assessment_speciesname = :subject
   GROUP BY A.assessment_speciesname;
 """
 
 MAP_QUERY = """
   SELECT DISTINCT A.assessment_speciescode AS code
   FROM data_species_check_list A
-  WHERE A.assessment_speciesname='{subject}';
+  WHERE A.assessment_speciesname=:subject;
 """

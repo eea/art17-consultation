@@ -36,7 +36,7 @@ Installing the application
         $ cp docker/db.env.example docker/db.env
 
    Set at least ``SECRET_KEY``, the ``DB_*`` values and ``POSTGRES_PASSWORD``.
-   Use ``DEBUG=False`` and ``AUTH_DEBUG=False`` outside development.
+   Use ``DEBUG=False`` outside development.
 
 3. Create ``docker/init.sql``, used by the database container to create the
    application databases on its first start (it is not part of the repository)::
@@ -114,9 +114,15 @@ Development hints
 Requirements
 ------------
 
-Use ``requirements-dev.txt`` instead of ``requirements-dep.txt``::
+``requirements.txt`` is what the image installs; ``requirements-dev.txt`` adds
+the test and lint tools, ``requirements-docs.txt`` the tools for the user guide
+(Sphinx, rst2pdf)::
 
     pip install -r requirements-dev.txt
+
+For a development image with the test tools::
+
+    $ docker build --build-arg REQFILE=requirements-dev.txt -t art17-dev .
 
 
 Running unit tests
@@ -134,10 +140,8 @@ To also measure the test coverage::
 
     $ docker compose exec app python -m pytest testsuite --cov=art17 --cov-report=term --cov-report=html
 
-The tests run on GitHub Actions (``.github/workflows/tests.yml``) for every push
-to ``master``/``production`` and for every pull request. The coverage summary is
-shown on the workflow run page, and the HTML report can be downloaded from its
-``coverage-report`` artifact.
+The tests run on the EEA Jenkins (``Jenkinsfile``) for every branch, pull
+request and release tag, see `Docker image and releases`_.
 
 
 Factsheet generator
@@ -180,6 +184,50 @@ Make sure you set ``DEBUG=True`` in ``docker/app.env`` to reload the changes.
 * Delete the containers and the volumes with::
 
         $ docker compose down -v
+
+Docker image and releases
+=========================
+
+The image is built on a Docker Hardened Image (``dhi.io/python``, needs
+``docker login dhi.io``):
+
+* the app runs as uid/gid 1000, the code is root-owned and read-only; the root
+  filesystem can be mounted read-only (with a ``/tmp`` tmpfs);
+* the writable places are ``/tmp`` (admin uploads, ``UPLOAD_FOLDER``), the static
+  files volume ``STATIC_ROOT`` (``/var/local/static``, served by nginx) and the
+  data volumes ``/var/local/art17-data/maps`` and ``/var/local/art17-data/factsheets``.
+  Existing volumes must be writable by uid 1000;
+* gunicorn serves on ``PORT`` (5000) under ``SCRIPT_NAME`` (ex: ``/article17``);
+  ``GUNICORN_WORKERS``, ``GUNICORN_THREADS``, ``GUNICORN_TIMEOUT`` (1800s);
+* ``COLLECT_STATIC=yes`` copies the static files of the image to ``STATIC_ROOT``
+  at startup, ``MIGRATE=yes`` runs ``flask db upgrade``;
+* the JS bundle is built with the image (``ASSETS_AUTO_BUILD`` is off);
+* ``$SCRIPT_NAME/healthz`` answers 200 without touching the database (Docker
+  ``HEALTHCHECK``);
+* the auth log goes to stderr, or to ``AUTH_LOG_FILE`` when it is set;
+* with arguments, the entrypoint runs a program of the image (``bash``,
+  ``python``) or a flask command (``db upgrade``, ``user_manager ...``).
+
+Security settings (environment variables):
+
+* ``SECRET_KEY`` (required, 32+ characters), ``SECURITY_PASSWORD_SALT``;
+* ``PROXY_FIX_X_FOR`` / ``PROXY_FIX_X_PROTO``: number of proxies in front of the
+  app (1 behind the ingress), for the client IP (rate limits) and https links;
+* ``SESSION_COOKIE_SECURE`` (on unless ``DEBUG``), ``SESSION_LIFETIME_HOURS`` (12),
+  ``HSTS_SECONDS`` (0: not sent), ``MAX_CONTENT_LENGTH_MB`` (20);
+* ``ADMIN_UPLOADS_ENABLED`` (off): Admin > Upload File, only while importing data;
+* ``LOGIN_RATE_LIMIT``, ``ACCOUNT_RATE_LIMIT`` (per process: multiply by the
+  gunicorn workers).
+
+``EU_ASSESSMENT_MODE`` (anybody can change assessments) is set in
+``instance/settings.py`` only.
+
+``Jenkinsfile``: builds the image, runs flake8 and the tests in it
+(``test/run-tests.sh``), starts it like production (``test/smoke.sh``), scans it
+with Trivy (fixable HIGH/CRITICAL vulnerabilities fail the build) and reports to
+SonarQube. A release is a ``X.Y.Z`` tag on ``master``: it is pushed to Docker
+Hub as ``eeacms/art17-consultation:X.Y.Z`` (and ``latest`` for the newest
+release).
 
 Debugging
 =========

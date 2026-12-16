@@ -16,7 +16,7 @@
           font-size: 10pt;
       }
     </style>
-    <script>
+    <script nonce="{{ csp_nonce() }}">
       function subst() {
         var vars = {};
 
@@ -35,11 +35,12 @@
             header_first.style.display = 'none';
         }
       }
+      window.addEventListener('load', subst);
     </script>
   </head>
-  <body onload="subst()">
+  <body>
     <div class="header">
-      <div class="title">{{ label }}: {{ subject|safe }}</div>
+      <div class="title">{{ label }}: {{ subject }}</div>
       <div class="subtitle">Report under the Article 17 of the Habitats Directive</div>
     </div>
     <div class="header-first">

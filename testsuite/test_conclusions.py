@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 import pytest
 
 from art17 import models
@@ -237,9 +239,9 @@ def setup_autofill(app):
             },
             "someuser",
             ["assessor"],
-            False,
-            302,
-            "Conclusion edited successfully",
+            True,  # assessors cannot edit during the consultation
+            403,
+            "",
         ),
         # Assessor editing another user's conclusion - Ref fields
         (
@@ -262,9 +264,9 @@ def setup_autofill(app):
             },
             "otheruser",
             ["assessor"],
-            False,
-            302,
-            "Conclusion edited successfully",
+            True,  # assessors cannot edit during the consultation
+            403,
+            "",
         ),
         # Assessor editing another user's conclusion - non-ref fields
         (
@@ -287,9 +289,9 @@ def setup_autofill(app):
             },
             "otheruser",
             ["assessor"],
-            False,
-            302,
-            "Conclusion edited successfully",
+            True,  # assessors cannot edit during the consultation
+            403,
+            "",
         ),
         # # Habitat
         # # STK editing his own conclusion
@@ -691,15 +693,49 @@ def test_add_conclusion_assessor(
     roles,
     model_cls,
 ):
+    # Assessors cannot add assessments (docs/user/source/conclusions.rst)
     user_obj = create_user(user, roles, ms=MS)
     force_login(client, user_obj.fs_uniquifier)
 
-    resp = client.post(*get_request_params("post", request_args, post_params))
-    assert resp.status_code == 200
+    resp = client.post(
+        *get_request_params("post", request_args, post_params), expect_errors=True
+    )
+    assert resp.status_code == 403
 
     post_params.pop("submit", None)
-    manual_ass = model_cls.query.filter_by(**post_params).one()
-    assert manual_ass.MS == "EU27"
+    assert model_cls.query.filter_by(**post_params).count() == 0
+
+
+def test_assessor_edits_after_consultation(app, client, set_auth, setup_edit):
+    # outside the consultation, assessors edit other users' assessments
+    config = models.Config.query.one()
+    config.start_date = date.today() - timedelta(days=10)
+    config.end_date = date.today() - timedelta(days=1)
+    models.db.session.commit()
+    create_user("someuser", ["stakeholder"])
+    user_obj = create_user("otheruser", ["assessor"])
+    force_login(client, user_obj.fs_uniquifier)
+
+    request_args = [
+        "/species/summary/",
+        {
+            "period": 6,
+            "group": "Mammals",
+            "subject": "Canis lupus",
+            "region": "ALP",
+            "action": "edit",
+            "edit_user": "someuser",
+            "edit_region": "ALP",
+        },
+    ]
+    post_params = {
+        "method_population": "2GD",
+        "conclusion_population": "FV",
+        "submit": "update",
+    }
+    resp = client.post(*get_request_params("post", request_args, post_params))
+    assert resp.status_code == 302
+    assert "Conclusion edited successfully" in resp.follow().html.text
 
 
 @pytest.mark.parametrize(
@@ -868,14 +904,18 @@ def test_delete_conclusion(
         user_obj = create_user(user)
         force_login(client, user_obj.fs_uniquifier)
 
-    resp = client.get(
-        *get_request_params("get", request_args), expect_errors=expect_errors
+    args = dict(request_args[1])
+    # deleting is a POST (CSRF token), a link cannot delete an assessment
+    resp = client.get(*get_request_params("get", list(request_args)), expect_errors=True)
+    assert resp.status_code == 405
+    resp = client.post(
+        *get_request_params("post", [request_args[0], args], {}),
+        expect_errors=expect_errors,
     )
 
     assert resp.status_code == status_code
 
     if model_cls:
-        args = request_args[1]
         records = model_cls.query.filter_by(
             dataset_id=args["period"],
             subject=args["subject"],

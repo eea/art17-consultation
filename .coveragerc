@@ -1,0 +1,4 @@
+[run]
+# repository-relative paths in coverage.xml (art17/...), for SonarQube
+relative_files = True
+source = art17

@@ -28,10 +28,22 @@ SQLALCHEMY_BINDS = {
 SQLALCHEMY_TRACK_MODIFICATIONS = False
 
 ASSETS_DEBUG = getenv("ASSETS_DEBUG", type=bool, default=False)
-AUTH_DEBUG = getenv("AUTH_DEBUG", type=bool, default=False)
+# The JS bundle is built with the image (flask assets build) and the code is
+# read-only: no rebuild or cache at runtime. Set ASSETS_AUTO_BUILD=True when
+# developing with ASSETS_DEBUG=False.
+ASSETS_AUTO_BUILD = getenv("ASSETS_AUTO_BUILD", type=bool, default=False)
+ASSETS_CACHE = ASSETS_AUTO_BUILD
+ASSETS_MANIFEST = False
 ADMIN_INTERFACE = getenv("ADMIN_INTERFACE", type=bool, default=True)
-EU_ASSESSMENT_MODE = getenv("EU_ASSESSMENT_MODE", type=bool, default=False)
-AUTH_LOG_FILE = getenv("AUTH_LOG_FILE", default="/var/local/art17/logs/flask-auth.log")
+# EU assessment mode lets anybody (even anonymous visitors) add and change
+# assessments. Off; change it here only for a closed EU assessment instance.
+EU_ASSESSMENT_MODE = False
+# Log file of the "art17.auth" logger (logins, LDAP errors); empty = stderr
+AUTH_LOG_FILE = getenv("AUTH_LOG_FILE", default="")
+# Admin > Upload (files for the import commands): off, it writes files on the
+# server. Turn it on only while importing data, the files go to UPLOAD_FOLDER.
+ADMIN_UPLOADS_ENABLED = getenv("ADMIN_UPLOADS_ENABLED", type=bool, default=False)
+UPLOAD_FOLDER = getenv("UPLOAD_FOLDER", default="/tmp/uploads")
 
 EEA_LDAP_PROTOCOL = getenv("EEA_LDAP_PROTOCOL", default="")
 EEA_LDAP_SERVER = getenv("EEA_LDAP_SERVER", default="")
@@ -46,6 +58,27 @@ ACCOUNT_RATE_LIMIT = getenv("ACCOUNT_RATE_LIMIT", default="5 per minute;20 per h
 # Number of reverse proxies in front of the app that set X-Forwarded-For
 # (e.g. 1 for the Rancher ingress). 0 = trust no proxy headers.
 PROXY_FIX_X_FOR = getenv("PROXY_FIX_X_FOR", type=int, default=0)
+# Proxies that set X-Forwarded-Proto (the ingress terminates HTTPS): links in
+# emails (password reset) and secure cookies then use https. Same as above.
+PROXY_FIX_X_PROTO = getenv("PROXY_FIX_X_PROTO", type=int, default=PROXY_FIX_X_FOR)
+PREFERRED_URL_SCHEME = getenv("PREFERRED_URL_SCHEME", default="https")
+
+# Cookies: HTTPS only outside development, not sent by other sites' requests
+SESSION_COOKIE_SECURE = getenv("SESSION_COOKIE_SECURE", type=bool, default=not DEBUG)
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
+REMEMBER_COOKIE_HTTPONLY = True
+REMEMBER_COOKIE_SAMESITE = "Lax"
+# A login lasts this many hours without activity
+SESSION_LIFETIME_HOURS = getenv("SESSION_LIFETIME_HOURS", type=int, default=12)
+# Strict-Transport-Security on HTTPS responses (0 = not sent, ex: when the
+# ingress sends it)
+HSTS_SECONDS = getenv("HSTS_SECONDS", type=int, default=0)
+# Largest request body (uploads, forms), in MB
+MAX_CONTENT_LENGTH = getenv("MAX_CONTENT_LENGTH_MB", type=int, default=20) * 1024 * 1024
+# Only for the token links Flask-Security signs, not for passwords
+SECURITY_PASSWORD_SALT = getenv("SECURITY_PASSWORD_SALT", default="salted")
 
 # Set this for correct links in emails.
 if getenv("ART17_SERVER_NAME", default=None) is not None:

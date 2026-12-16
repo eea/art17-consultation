@@ -71,7 +71,8 @@ def create_generic_fixtures():
     )
     models.db.session.execute(
         text(
-            "insert into datasets (id, name, schema, is_readonly, public_can_view_automatic_assessments, public_can_view_manual_assessments) "
+            "insert into datasets (id, name, schema, is_readonly, "
+            "public_can_view_automatic_assessments, public_can_view_manual_assessments) "
             "values "
             "(1, '2001-2006', '2006', TRUE, TRUE, TRUE),"
             "(3, '2007-2012', '2012', TRUE, TRUE, TRUE),"
@@ -83,6 +84,9 @@ def create_generic_fixtures():
 
 
 def create_testing_app():
+    # create_app() reads instance/settings.py, which refuses to start
+    # without a secret key
+    os.environ.setdefault("SECRET_KEY", "testsuite-secret-key-not-used-anywhere-else")
     app = create_app()
     test_config = dict(TEST_CONFIG)
     app = create_app(test_config, testing=True)

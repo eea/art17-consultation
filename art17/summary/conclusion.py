@@ -187,6 +187,9 @@ class ConclusionView(object):
 
 
 class ConclusionDelete(MixinView, views.View):
+
+    methods = ["POST"]
+
     def dispatch_request(self):
         try:
             period = int(request.args.get("period", ""))
@@ -229,7 +232,7 @@ class ConclusionDelete(MixinView, views.View):
 
 class UpdateDecision(MixinView, views.View):
 
-    methods = ["GET", "POST"]
+    methods = ["POST"]
 
     def dispatch_request(self, period, subject, region, user):
         try:

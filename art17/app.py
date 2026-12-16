@@ -1,6 +1,10 @@
 import logging
 import logging.handlers
+import sys
+from datetime import timedelta
+
 import sentry_sdk
+from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
 
 import flask
 from flask_mail import Mail
@@ -16,7 +20,9 @@ from art17.auth.script import role_manager, user_manager
 from art17.comments import comments
 from art17.common import common
 from art17.dataset import dataset_manager
+from art17 import headers
 from art17.factsheet import factsheet, factsheet_manager
+from art17.health import HealthCheckMiddleware
 from art17.layout import layout
 from art17.limiter import limiter
 from art17.management.check_new_factsheets_urls import check_new_factsheets_urls
@@ -44,7 +50,7 @@ DEFAULT_CONFIG = {
     # The proxy sends "Referrer-Policy: no-referrer", so browsers never send the
     # Referer header that Flask-WTF checks on HTTPS; the CSRF token is still checked.
     "WTF_CSRF_SSL_STRICT": False,
-    "MAP_SERVICE_SPECIES": "http://nature-art17.eionet.europa.eu/article17/"
+    "MAP_SERVICE_SPECIES": "https://nature-art17.eionet.europa.eu/article17/"
     "speciessummary/details/art17ws",
     "MAP_SERVICE_HABITATS": "https://nature-art17.eionet.europa.eu/article17/"
     "habitatsummary/details/art17ws",
@@ -56,22 +62,33 @@ DEFAULT_CONFIG = {
 }
 
 
-def configure_auth_log_hander(log_path):
+def configure_auth_log_hander(log_path=None):
+    """Logins, LDAP errors etc. of the "art17.auth" logger: to AUTH_LOG_FILE
+    when it is set, else to stderr (the container log)."""
     auth_logger = logging.getLogger("art17.auth")
     for handler in list(auth_logger.handlers):
         auth_logger.removeHandler(handler)
-    handler = logging.handlers.RotatingFileHandler(
-        log_path,
-        maxBytes=1024 * 1024,  # 1 MB
-        backupCount=4,
-    )
+    handler = None
+    if log_path:
+        try:
+            handler = logging.handlers.RotatingFileHandler(
+                log_path,
+                maxBytes=1024 * 1024,  # 1 MB
+                backupCount=4,
+            )
+        except OSError as e:
+            print(f"WARNING: cannot open AUTH_LOG_FILE {log_path}: {e}", file=sys.stderr)
+    if handler is None:
+        handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(
         logging.Formatter(
-            "[%(asctime)s] %(module)s %(levelname)s %(message)s",
+            "[%(asctime)s] %(name)s %(levelname)s %(message)s",
         )
     )
     handler.setLevel(logging.INFO)
     auth_logger.addHandler(handler)
+    auth_logger.setLevel(logging.INFO)
+    auth_logger.propagate = False
 
 
 def create_app(config={}, testing=False):
@@ -83,8 +100,16 @@ def create_app(config={}, testing=False):
     else:
         app.config.from_pyfile("settings.py")
     app.config.update(config)
+    if not app.testing:
+        check_secret_key(app)
     create_cli_commands(app)
     csrf.init_app(app)
+    headers.init_app(app)
+    app.permanent_session_lifetime = timedelta(
+        hours=app.config.get("SESSION_LIFETIME_HOURS", 12)
+    )
+    # the session cookie expires after SESSION_LIFETIME_HOURS without activity
+    app.before_request(make_session_permanent)
     limiter.init_app(app)
     app.register_error_handler(429, rate_limited)
     assets_env.init_app(app)
@@ -111,27 +136,58 @@ def create_app(config={}, testing=False):
     if app.config.get("SENTRY_DSN"):
         sentry_sdk.init(
             dsn=app.config.get("SENTRY_DSN"),
-            send_default_pii=True,
+            # no cookies, IP addresses or user details; the form fields with
+            # passwords are scrubbed (the default list misses new_password...)
+            send_default_pii=False,
+            event_scrubber=EventScrubber(
+                denylist=DEFAULT_DENYLIST + SENTRY_EXTRA_DENYLIST, recursive=True
+            ),
             environment=app.config.get("SENTRY_ENVIRONMENT", "production"),
         )
-    proxy_count = app.config.get("PROXY_FIX_X_FOR", 0)
-    if proxy_count:
-        # Use the real client IP from X-Forwarded-For (for rate limits)
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxy_count)
-    return app
-
-    @app.route("/temp.html")
-    def temp():
-        return flask.render_template("temp.html")
+    proxy_for = app.config.get("PROXY_FIX_X_FOR", 0)
+    proxy_proto = app.config.get("PROXY_FIX_X_PROTO", 0)
+    if proxy_for or proxy_proto:
+        # The real client IP (rate limits) and scheme (https links in emails,
+        # secure cookies) from the ingress' X-Forwarded-For/-Proto headers
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxy_for, x_proto=proxy_proto)
 
     url_prefix = app.config.get("URL_PREFIX")
     if url_prefix:
         app.wsgi_app = create_url_prefix_middleware(app.wsgi_app, url_prefix)
 
-    if app.config.get("AUTH_LOG_FILE"):
+    # outermost: answers before the proxy/prefix handling and the app
+    app.wsgi_app = HealthCheckMiddleware(app.wsgi_app)
+
+    if not app.testing:
         configure_auth_log_hander(app.config.get("AUTH_LOG_FILE"))
 
     return app
+
+
+# placeholders found in example settings files, never valid keys
+WEAK_SECRET_KEYS = {"", "secret", "my-secret-key", "changeme", "change-me"}
+SENTRY_EXTRA_DENYLIST = [
+    "new_password",
+    "new_password_confirm",
+    "password_confirm",
+    "csrf_token",
+]
+
+
+def check_secret_key(app):
+    """The secret key signs the session cookies and the password reset links."""
+    key = app.config.get("SECRET_KEY") or ""
+    if key in WEAK_SECRET_KEYS and not app.debug:
+        raise RuntimeError("SECRET_KEY is not set (or is an example value)")
+    if len(key) < 32 and not app.debug:
+        print(
+            "WARNING: SECRET_KEY is shorter than 32 characters",
+            file=sys.stderr,
+        )
+
+
+def make_session_permanent():
+    flask.session.permanent = True
 
 
 def rate_limited(error):

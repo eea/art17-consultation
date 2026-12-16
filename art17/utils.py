@@ -109,8 +109,10 @@ SANITIZE_TAGS = {
     "h4", "h5", "h6", "i", "ins", "li", "ol", "p", "s", "span", "strong", "sub",
     "sup", "u", "ul",
 }
+# No "class": the page scripts bind actions to CSS classes (ex: .delete-btn),
+# user content must not be able to look like one of them.
 SANITIZE_ATTRIBUTES = {
-    "*": {"class", "style", "title"},
+    "*": {"style", "title"},
     "a": {"href", "target"},
     "del": {"cite", "datetime"},
     "font": {"color", "face", "size"},

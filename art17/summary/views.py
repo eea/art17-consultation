@@ -1,6 +1,7 @@
 import re
 from datetime import datetime
 
+from markupsafe import Markup, escape
 from flask import abort, flash, jsonify, render_template, request, url_for, views
 from flask_principal import PermissionDenied
 from sqlalchemy import and_
@@ -69,8 +70,8 @@ from art17.models import (
 )
 from art17.summary import summary
 from art17.summary.conclusion import ConclusionDelete, ConclusionView, UpdateDecision
-from art17.summary.permissions import can_touch, must_edit_ref
-from art17.utils import na_if_none, parse_semicolon, str1num, str2num, str3num
+from art17.summary.permissions import can_add_conclusion, can_edit, must_edit_ref
+from art17.utils import na_if_none, str1num, str2num, str3num
 from instance.settings import EU_ASSESSMENT_MODE
 
 
@@ -155,7 +156,11 @@ def set_correct_sufficiency_occupied(value):
 
 @summary.app_template_filter("parse_semicolon")
 def _parse_semicolon(value, sep="<br/>"):
-    return parse_semicolon(value, sep=sep)
+    """Escapes the (reported) value, then breaks the lines at semicolons."""
+    if value is None:
+        return value
+    # split first: the escaped text has semicolons of its own (&lt;)
+    return Markup(sep).join(escape(part) for part in re.split(r";\s*", str(value)))
 
 
 @summary.app_template_filter("na_if_none")
@@ -192,12 +197,12 @@ def colorate(value):
 
 @summary.app_template_filter("format_info")
 def format_info(value):
-    return value.replace("||", "||<br>")
+    return Markup(str(escape(value)).replace("||", "||<br>"))
 
 
 @summary.app_template_filter("format_envelope_text")
 def format_envelope_text(value):
-    return value.replace("\n", "<br>")
+    return Markup(str(escape(value)).replace("\n", "<br>"))
 
 
 @summary.app_template_filter("get_quality")
@@ -316,7 +321,19 @@ class Summary(ConclusionView, views.View):
                 region=region,
             )
             if manual_form.validate(subject=subject, period=period):
-                if not can_touch(manual_assessment):
+                # the same rules as the page: who may add an assessment (period
+                # not read-only, role, consultation dates, one per user) and who
+                # may edit an existing one
+                if manual_assessment:
+                    allowed = can_edit(manual_assessment)
+                else:
+                    allowed, _ = can_add_conclusion(
+                        db.session.get(Dataset, period),
+                        self.zone,
+                        subject,
+                        manual_form.region.data,
+                    )
+                if not allowed:
                     raise PermissionDenied()
 
                 if not manual_assessment:
@@ -458,6 +475,7 @@ class Summary(ConclusionView, views.View):
 
 class SpeciesSummary(SpeciesMixin, Summary):
 
+    zone = "species"
     template_name = "summary/species.html"
     manual_form_cls = SummaryManualFormSpecies
     manual_form_sta_cls = SummaryManualFormSpeciesSTA
@@ -592,6 +610,7 @@ class SpeciesSummary(SpeciesMixin, Summary):
 
 class HabitatSummary(HabitatMixin, Summary):
 
+    zone = "habitat"
     template_name = "summary/habitat.html"
     manual_form_cls = SummaryManualFormHabitat
     manual_form_sta_cls = SummaryManualFormHabitatSTA
