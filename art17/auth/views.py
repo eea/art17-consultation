@@ -62,6 +62,7 @@ from art17.common import (
 LOGIN_TEMPLATE = "login.html"
 MESSAGE_TEMPLATE = "message.html"
 USERS_VIEW = ".users"
+ADMIN_CREATE_LDAP_VIEW = ".admin_create_ldap"
 
 
 def user_registered_sighandler(
@@ -214,11 +215,11 @@ def admin_create_ldap():
 
     if models.db.session.get(models.RegisteredUser, user_id) is not None:
         flash('User "%s" already registered.' % user_id, "error")
-        return redirect(url_for(".admin_create_ldap"))
+        return redirect(url_for(ADMIN_CREATE_LDAP_VIEW))
     initial_data = _get_initial_ldap_data(user_id)
     if initial_data is None:
         flash('User "%s" not found in Eionet.' % user_id, "error")
-        return redirect(url_for(".admin_create_ldap"))
+        return redirect(url_for(ADMIN_CREATE_LDAP_VIEW))
     if "_fields_from_ldap" in request.form:
         form = Art17LDAPRegisterForm(ImmutableMultiDict(initial_data))
     else:
@@ -250,7 +251,7 @@ def admin_create_ldap():
         **{
             "user_id": user_id,
             "register_user_form": form,
-            "form_action": url_for(".admin_create_ldap", user_id=user_id),
+            "form_action": url_for(ADMIN_CREATE_LDAP_VIEW, user_id=user_id),
         },
     )
 
