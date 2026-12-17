@@ -10,6 +10,12 @@ import flask
 # Third-party scripts/styles loaded by the templates (select2, with SRI)
 CDN = "https://cdn.jsdelivr.net"
 
+# The app uses none of these browser features
+PERMISSIONS_POLICY = (
+    "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), "
+    "microphone=(), payment=(), usb=()"
+)
+
 
 def csp_nonce():
     """The nonce of the current request, for <script nonce="...">."""
@@ -77,9 +83,22 @@ def content_security_policy(app):
     return "; ".join(policy)
 
 
+def reject_nul_bytes():
+    """A NUL character in the query string or a form makes the database
+    driver fail (500): answer 400 instead."""
+    values = [flask.request.path]
+    for multidict in (flask.request.args, flask.request.form):
+        for key, items in multidict.lists():
+            values.append(key)
+            values.extend(items)
+    if any("\x00" in value for value in values):
+        flask.abort(400)
+
+
 def init_app(app):
     app.add_template_global(csp_nonce)
     app.add_template_global(allow_inline_scripts)
+    app.before_request(reject_nul_bytes)
 
     @app.after_request
     def set_security_headers(response):
@@ -88,6 +107,10 @@ def init_app(app):
         headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         headers.setdefault("X-Content-Type-Options", "nosniff")
         headers.setdefault("Referrer-Policy", "same-origin")
+        headers.setdefault("Permissions-Policy", PERMISSIONS_POLICY)
+        if response.mimetype == "text/html":
+            # pages can show user data: never stored by browsers or proxies
+            headers.setdefault("Cache-Control", "no-store")
         if app.config.get("HSTS_SECONDS") and flask.request.is_secure:
             headers.setdefault(
                 "Strict-Transport-Security", f"max-age={app.config['HSTS_SECONDS']}"

@@ -278,3 +278,22 @@ def test_csp_allows_inline_scripts_with_ckeditor(app, client, setup, set_auth):
     resp = client.get(COMMENTS_URL)  # the add comment form (CKEditor)
     scripts = resp.headers["Content-Security-Policy"].split(";")[1]
     assert "'unsafe-inline'" in scripts
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/species/report/?period=6&group=x%00",
+        "/species/summary/?period=6&subject=Canis%00lupus",
+        "/species/report/?period=6&gr%00oup=x",
+    ],
+)
+def test_nul_bytes_are_rejected(app, client, url):
+    assert client.get(url, expect_errors=True).status_code == 400
+
+
+def test_pages_are_not_cached(app, client, setup, set_auth):
+    resp = client.get("/auth/login")
+    assert resp.headers["Cache-Control"] == "no-store"
+    assert "camera=()" in resp.headers["Permissions-Policy"]
+    assert 'autocomplete="off"' in resp.html.find(id="password").decode()
