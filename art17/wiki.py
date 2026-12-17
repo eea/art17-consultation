@@ -421,7 +421,7 @@ class PageHistory(WikiView):
         wiki_changes = self.section.get_wiki_changes()
         active_change = self.section.get_active_change()
 
-        new_change_id = request.form.get("revision_id")
+        new_change_id = request.args.get("revision_id")
         new_active_change = wiki_changes.filter_by(id=new_change_id).first_or_404()
 
         if not can_change_revision(new_active_change):

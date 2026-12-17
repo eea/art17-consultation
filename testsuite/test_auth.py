@@ -134,7 +134,7 @@ def test_admin_creates_ldap(app, set_auth, client, outbox, ldap_user_info):
 
         enter_user_id_page = client.get(flask.url_for("auth.admin_create_ldap"))
         enter_user_id_page.form["user_id"] = "foo"
-        register_page = enter_user_id_page.form.submit()
+        register_page = enter_user_id_page.form.submit("_fields_from_ldap")
 
         result_page = register_page.form.submit().follow()
         assert "User foo created successfully." in result_page

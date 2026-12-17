@@ -207,7 +207,8 @@ def register_ldap():
 @auth.route("/auth/create_ldap", methods=["GET", "POST"])
 @require_admin
 def admin_create_ldap():
-    user_id = request.form.get("user_id")
+    # first step: typed in the form; second step: in the URL of the form
+    user_id = request.form.get("user_id") or request.args.get("user_id")
     if user_id is None:
         return render_template("auth/register_ldap_enter_user_id.html")
 
@@ -249,6 +250,7 @@ def admin_create_ldap():
         **{
             "user_id": user_id,
             "register_user_form": form,
+            "form_action": url_for(".admin_create_ldap", user_id=user_id),
         },
     )
 

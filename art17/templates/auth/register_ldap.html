@@ -19,7 +19,7 @@
       <code>{{ user_id }}</code>.
     </p>
   {%- else %}
-    <form class="box inline-block form" method="POST" name="user">
+    <form class="box inline-block form" method="POST" name="user"{% if form_action %} action="{{ form_action }}"{% endif %}>
 
     <div class="clearfix">
       <div class="box-col separated width-300">
@@ -70,7 +70,6 @@
       </div>
     </div>
 
-    <input type="hidden" name="user_id" value="{{ user_id }}">
     <hr>
     <div class="text-right">
       <input id="submit" class="btn-blue" type="submit" value="Register user" name="submit"></input>

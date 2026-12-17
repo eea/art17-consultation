@@ -127,9 +127,9 @@ def test_non_auth_view(app, setup, client, request_args, search_text):
             "post",
             [
                 "/species/summary/datasheet/page_history/",
-                {"period": "6", "subject": "Canis lupus", "region": ""},
+                {"period": "6", "subject": "Canis lupus", "region": "", "revision_id": 1},
             ],
-            {"revision_id": 1},
+            {},
         ),
         (
             "post",
@@ -252,9 +252,9 @@ def test_perms_auth_user(
             "post",
             [
                 "/species/summary/datasheet/page_history/",
-                {"period": "6", "subject": "Canis lupus", "region": ""},
+                {"period": "6", "subject": "Canis lupus", "region": "", "revision_id": 999},
             ],
-            {"revision_id": 999},
+            {},
         ),
         (
             "post",
@@ -297,9 +297,9 @@ def test_change_active_revision(
             "post",
             [
                 "/species/summary/datasheet/page_history/",
-                {"period": "6", "subject": "Canis lupus", "region": ""},
+                {"period": "6", "subject": "Canis lupus", "region": "", "revision_id": 3},
             ],
-            {"revision_id": 3},
+            {},
         )
     )
     assert get_instance(WikiChange, id=1).active == 0
@@ -436,3 +436,16 @@ def test_hide_adm_assessor_username(app, setup, set_auth, client, roles):
         {"period": "6", "subject": "Canis lupus", "region": ""},
     )
     assert "Secret Name" not in resp.html.name
+
+
+def test_restore_revision_form_has_the_id_in_its_url(app, setup, set_auth, client):
+    assessor = create_user("otheruser", role_names=["assessor"])
+    force_login(client, assessor.fs_uniquifier)
+    resp = client.get(
+        "/species/summary/datasheet/page_history/",
+        {"period": "6", "subject": "Canis lupus", "region": ""},
+    )
+    actions = [f.action for f in resp.forms.values() if "revision_id=" in f.action]
+    assert len(actions) == 1
+    assert "revision_id=3" in actions[0]
+    assert not resp.html.find("input", attrs={"name": "revision_id"})
