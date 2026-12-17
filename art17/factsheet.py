@@ -1,6 +1,7 @@
 import urllib
 from collections import OrderedDict
 
+import click
 import httpx
 
 from markupsafe import Markup
@@ -575,24 +576,30 @@ def _hack_prefix():
         app.config["APPLICATION_ROOT"] = app.config["PDF_PREFIX"]
 
 
-@factsheet_manager.command
+@factsheet_manager.command()
+@click.argument("subject")
+@click.argument("period")
 def species(subject, period):
+    """The factsheet PDF of a species (needs wkhtmltopdf)."""
     _hack_prefix()
-    return _get_pdf(subject, period, SpeciesFactSheet)
+    _get_pdf(subject, period, SpeciesFactSheet)
 
 
-@factsheet_manager.command
+@factsheet_manager.command()
+@click.argument("subject")
+@click.argument("period")
 def habitat(subject, period):
+    """The factsheet PDF of a habitat (needs wkhtmltopdf)."""
     _hack_prefix()
-    return _get_pdf(subject, period, HabitatFactSheet)
+    _get_pdf(subject, period, HabitatFactSheet)
 
 
-@factsheet_manager.command
+@factsheet_manager.command()
+@click.argument("period")
 def genall(period):
+    """The factsheet PDFs of all the species and habitats of a period."""
     _hack_prefix()
-    commands = {SpeciesFactSheet: species, HabitatFactSheet: habitat}
-    for view_cls, command in commands.items():
-        view = view_cls()
-        for o in view.get_all(period):
-            command(o.subject, period)
+    for view_cls in (SpeciesFactSheet, HabitatFactSheet):
+        for o in view_cls().get_all(period):
+            _get_pdf(o.subject, period, view_cls)
     print("Done")

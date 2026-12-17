@@ -107,14 +107,14 @@ class EtcDicSpeciesTypeModelView(ProtectedModelView):
             )
             model.SpeciesTypeID = (max_id or 0) + 1
 
-            self.session.add(model)
+            db.session.add(model)
             self._on_model_change(form, model, True)
-            self.session.commit()
+            db.session.commit()
             return model
         except Exception as ex:
             if not self.handle_view_exception(ex):
                 flash(f"Failed to create record. {str(ex)}", "error")
-            self.session.rollback()
+            db.session.rollback()
             return False
 
 

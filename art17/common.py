@@ -676,10 +676,9 @@ def change_details():
             if role:
                 datastore = flask.current_app.extensions["security"].datastore
                 datastore.add_role_to_user(current_user, role)
-                current_user_roles = [r.name for r in current_user.roles]
-                expandable_roles = filter(lambda k: k not in [role], current_user_roles)
-                for role in expandable_roles:
-                    datastore.remove_role_from_user(current_user, role)
+                other_roles = [r.name for r in current_user.roles if r.name != role]
+                for other_role in other_roles:
+                    datastore.remove_role_from_user(current_user, other_role)
                 datastore.commit()
             db.session.commit()
 

@@ -62,9 +62,9 @@ class PdfRenderer(object):
         return Path(app.static_folder) / app.config["PDF_DESTINATION"]
 
     def _render_template(self):
-        with open(self.template_path, "w+") as f:
+        with open(self.template_path, "w", encoding="utf-8") as f:
             for chunk in stream_template(self.template_name, **self.context):
-                f.write(chunk.encode("utf-8"))
+                f.write(chunk)
 
     def _generate_pdf(self):
         command = [

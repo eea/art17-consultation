@@ -1,4 +1,6 @@
+import click
 from flask.cli import AppGroup
+from sqlalchemy import text
 
 from art17 import models
 
@@ -13,15 +15,19 @@ def ls():
 
 
 @dataset_manager.command("rm")
+@click.argument("dataset_id", type=int)
+@click.confirmation_option(prompt="Delete the dataset and all its data?")
 def rm(dataset_id):
-    """Remove a dataset"""
-    dataset = models.db.session.get(models.Dataset, int(dataset_id))
+    """Remove a dataset and all its data"""
+    dataset = models.db.session.get(models.Dataset, dataset_id)
     if dataset is None:
         print("No such dataset")
         return
     for table_name in CLEANUP_TABLES:
+        # table names from the list below, not from the user
         models.db.session.execute(
-            "DELETE FROM `%s` WHERE ext_dataset_id = %d" % (table_name, dataset.id)
+            text(f'DELETE FROM "{table_name}" WHERE ext_dataset_id = :dataset_id'),
+            {"dataset_id": dataset.id},
         )
     models.db.session.delete(dataset)
     models.db.session.commit()
