@@ -24,6 +24,7 @@ from art17.common import (
     QUALITIES,
     TREND_OPTIONS,
     TREND_OPTIONS_OVERALL,
+    acting_user,
     admin_perm,
     assessor_perm,
     favourable_ref_title_habitat,
@@ -64,7 +65,6 @@ from art17.models import (
     EtcDicMethod,
     EtcQaErrorsHabitattypeManualChecked,
     EtcQaErrorsSpeciesManualChecked,
-    RegisteredUser,
     db,
     t_restricted_species,
 )
@@ -72,7 +72,6 @@ from art17.summary import summary
 from art17.summary.conclusion import ConclusionDelete, ConclusionView, UpdateDecision
 from art17.summary.permissions import can_add_conclusion, can_edit, must_edit_ref
 from art17.utils import na_if_none, str1num, str2num, str3num
-from instance.settings import EU_ASSESSMENT_MODE
 
 
 @summary.app_context_processor
@@ -176,13 +175,17 @@ def _na_if_none(value, default="N/A"):
     return na_if_none(value, default=default)
 
 
-def get_list(initial_list, index, default=0):
-    if index < len(initial_list):
-        try:
-            return float(initial_list[index].replace("%", "").strip())
-        except ValueError:
-            pass
-    return default
+def percentage_of(value, code):
+    """The percentage written before the first "%<code>" in the value, e.g. 45.5
+    for "45.5%FV" and code "FV"; 0 when there is none."""
+    end = value.find("%" + code)
+    start = end
+    while start > 0 and (value[start - 1].isdigit() or value[start - 1] == "."):
+        start -= 1
+    try:
+        return float(value[start:end]) if end > start else 0
+    except ValueError:
+        return 0
 
 
 @summary.app_template_filter("colorate")
@@ -191,9 +194,9 @@ def colorate(value):
         value = ""
         return CONCLUSION_CLASSES["XX"]
 
-    FV = get_list(re.findall(r"(?<!\d)(\d++(?:[.,]\d++)?+%)FV", value), 0)
-    U2 = get_list(re.findall(r"(?<!\d)(\d++(?:[.,]\d++)?+%)U2", value), 0)
-    XX = get_list(re.findall(r"(?<!\d)(\d++(?:[.,]\d++)?+%)XX", value), 0)
+    FV = percentage_of(value, "FV")
+    U2 = percentage_of(value, "U2")
+    XX = percentage_of(value, "XX")
     if U2 > 25:
         return CONCLUSION_CLASSES["U2"]
     if FV > 75:
@@ -289,8 +292,6 @@ class Summary(ConclusionView, views.View):
         subject = request.args.get("subject")
         group = request.args.get("group")
         region = request.args.get("region")
-        action = request.args.get("action")
-        rowid = request.args.get("rowid")
         fresh_new_record = False
 
         self.objects = []
@@ -308,91 +309,24 @@ class Summary(ConclusionView, views.View):
         summary_filter_form.subject.choices = self.get_subjects(period, group)
         summary_filter_form.region.choices = regions
 
-        manual_form, manual_assessment = self.get_manual_form(
-            request.form,
-            period=period,
-            action=action,
-        )
-        manual_form.region.choices = self.get_regions(period, subject, True)
-        if str(period) != "4":
-            manual_form.region.choices = manual_form.region.choices[1:]
-        if not request.form.get("region"):
-            manual_form.region.process_data(region or manual_form.region.data)
-        if hasattr(manual_form, "MS"):
-            manual_form.kwargs = {"subject": subject, "period": period}
-            manual_form.MS.choices = self.get_user_MS(subject, region, period)
+        manual_form, manual_assessment = self.setup_manual_form(period, subject, region)
         if request.method == "POST":
-            home_url = url_for(
-                self.summary_endpoint,
-                period=period,
-                subject=subject,
-                region=region,
-            )
             if manual_form.validate(subject=subject, period=period):
-                # the same rules as the page: who may add an assessment (period
-                # not read-only, role, consultation dates, one per user) and who
-                # may edit an existing one
+                self.check_can_save(manual_assessment, manual_form, period, subject)
                 if manual_assessment:
-                    allowed = can_edit(manual_assessment)
-                else:
-                    allowed, _ = can_add_conclusion(
-                        db.session.get(Dataset, period),
-                        self.zone,
-                        subject,
-                        manual_form.region.data,
+                    self.update_assessment(manual_assessment, manual_form)
+                    home_url = url_for(
+                        self.summary_endpoint,
+                        period=period,
+                        subject=subject,
+                        region=region,
                     )
-                if not allowed:
-                    raise PermissionDenied()
-
-                if not manual_assessment:
-                    manual_assessment = self.model_manual_cls(subject=subject)
-                    manual_form.populate_obj(manual_assessment)
-                    manual_assessment.last_update = datetime.now().strftime(DATE_FORMAT)
-                    if EU_ASSESSMENT_MODE:
-                        user = RegisteredUser.query.filter_by(
-                            id="test_for_eu_assessment"
-                        ).first()
-                        if not user:
-
-                            user = RegisteredUser(
-                                id="test_for_eu_assessment",
-                                name="Test_for_eu_assessment",
-                                account_date=datetime.now(),
-                            )
-                            db.session.add(user)
-                            db.session.commit()
-                        manual_assessment.user_id = user.id
-
-                    else:
-                        manual_assessment.user_id = current_user.id
-                    manual_assessment.dataset_id = period
-                    db.session.flush()
-                    db.session.add(manual_assessment)
-                    try:
-                        db.session.commit()
-                    except IntegrityError:
-                        db.session.rollback()
-                        flash(
-                            "A record with the same keys exist. Cannot add",
-                            "error",
-                        )
-                    else:
-                        flash("Conclusion added successfully")
-                        fresh_new_record = manual_assessment
-                    manual_assessment = None
-                else:
-                    region_of_record = manual_assessment.region
-                    manual_form.populate_obj(manual_assessment)
-                    # the form sends the region as a hidden field: an edit
-                    # must not move the assessment to another region
-                    manual_assessment.region = region_of_record
-                    manual_assessment.last_update = datetime.now().strftime(DATE_FORMAT)
-                    db.session.add(manual_assessment)
-                    db.session.commit()
-                    flash("Conclusion edited successfully")
+                    rowid = request.args.get("rowid")
                     if rowid:
                         home_url += "#man-row-" + rowid
                     return redirect(home_url)
+                fresh_new_record = self.add_assessment(manual_form, period, subject)
+                manual_assessment = None
             else:
                 flash("Please correct the errors below and try again.")
 
@@ -430,6 +364,65 @@ class Summary(ConclusionView, views.View):
         )
 
         return render_template(self.template_name, **context)
+
+    def setup_manual_form(self, period, subject, region):
+        manual_form, manual_assessment = self.get_manual_form(
+            request.form,
+            period=period,
+            action=request.args.get("action"),
+        )
+        manual_form.region.choices = self.get_regions(period, subject, True)
+        if str(period) != "4":
+            manual_form.region.choices = manual_form.region.choices[1:]
+        if not request.form.get("region"):
+            manual_form.region.process_data(region or manual_form.region.data)
+        if hasattr(manual_form, "MS"):
+            manual_form.kwargs = {"subject": subject, "period": period}
+            manual_form.MS.choices = self.get_user_MS(subject, region, period)
+        return manual_form, manual_assessment
+
+    def check_can_save(self, manual_assessment, manual_form, period, subject):
+        """The same rules as the page: who may add an assessment (period not
+        read-only, role, consultation dates, one per user) and who may edit an
+        existing one."""
+        if manual_assessment:
+            allowed = can_edit(manual_assessment)
+        else:
+            allowed, _ = can_add_conclusion(
+                db.session.get(Dataset, period),
+                self.zone,
+                subject,
+                manual_form.region.data,
+            )
+        if not allowed:
+            raise PermissionDenied()
+
+    def add_assessment(self, manual_form, period, subject):
+        """The new assessment, or False when it could not be added."""
+        manual_assessment = self.model_manual_cls(subject=subject)
+        manual_form.populate_obj(manual_assessment)
+        manual_assessment.last_update = datetime.now().strftime(DATE_FORMAT)
+        manual_assessment.user_id = acting_user().id
+        manual_assessment.dataset_id = period
+        db.session.add(manual_assessment)
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            flash("A record with the same keys exist. Cannot add", "error")
+            return False
+        flash("Conclusion added successfully")
+        return manual_assessment
+
+    def update_assessment(self, manual_assessment, manual_form):
+        region_of_record = manual_assessment.region
+        manual_form.populate_obj(manual_assessment)
+        # an edit never moves the assessment to another region
+        manual_assessment.region = region_of_record
+        manual_assessment.last_update = datetime.now().strftime(DATE_FORMAT)
+        db.session.add(manual_assessment)
+        db.session.commit()
+        flash("Conclusion edited successfully")
 
     def get_current_selection(self, period_name, group, subject, region, period):
         if not subject:

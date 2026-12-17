@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from datetime import date
+from datetime import date, datetime
 from urllib.parse import urlparse
 
 import flask
@@ -16,9 +16,11 @@ from art17.models import (
     EtcDataSpeciesAutomaticAssessment,
     EtcDataSpeciesRegion,
     EtcDicSpeciesType,
+    RegisteredUser,
     db,
     restricted_species_2013,
 )
+from instance.settings import EU_ASSESSMENT_MODE
 
 from .utils import sanitize_html, str2num
 
@@ -513,65 +515,63 @@ def get_title_for_habitat_country(row):
     return s_name, s_info, s_type
 
 
+EU_ASSESSMENT_USER_ID = "test_for_eu_assessment"
+
+
+def acting_user():
+    """Who adds assessments, comments and decisions: the logged-in user, or in
+    EU_ASSESSMENT_MODE a shared test user (created when missing)."""
+    from art17.auth import current_user
+
+    if not EU_ASSESSMENT_MODE:
+        return current_user
+    user = db.session.get(RegisteredUser, EU_ASSESSMENT_USER_ID)
+    if not user:
+        user = RegisteredUser(
+            id=EU_ASSESSMENT_USER_ID,
+            fs_uniquifier=f"{EU_ASSESSMENT_USER_ID}_fs",
+            name="Test_for_eu_assessment",
+            account_date=datetime.now(),
+        )
+        db.session.add(user)
+        db.session.commit()
+    return user
+
+
 def generate_map_url_2024(category, subject, region, map_href):
+    if category not in ("species", "habitat"):
+        return ""
+    region_filter = f"filter;;region;{region};" if region else ""
+    return (
+        map_href
+        + f"&url-filter={category};{subject};{region_filter}filterZoom&zoom_to_selection=true"
+    )
+
+
+def _map_href(dataset, category, sensitive):
+    """The map URL of the dataset and the name of the subject code in it (2018)."""
     if category == "species":
-        if region:
-            return (
-                map_href
-                + f"&url-filter=species;{subject};filter;;region;{region};filterZoom&zoom_to_selection=true"
-            )
-        else:
-            return (
-                map_href
-                + f"&url-filter=species;{subject};filterZoom&zoom_to_selection=true"
-            )
-    elif category == "habitat":
-        if region:
-            return (
-                map_href
-                + f"&url-filter=habitat;{subject};filter;;region;{region};filterZoom&zoom_to_selection=true"
-            )
-        else:
-            return (
-                map_href
-                + f"&url-filter=habitat;{subject};filterZoom&zoom_to_selection=true"
-            )
-    return ""
+        if sensitive:
+            return dataset.sensitive_species_map_url, "speciescode"
+        return dataset.species_map_url, "speciescode"
+    if category == "habitat":
+        return dataset.habitat_map_url, "habitatcode"
+    raise RuntimeError("unknown category %r" % category)
 
 
 def generate_map_url(dataset_id, category, subject, region, sensitive=False):
     dataset = db.session.get(Dataset, dataset_id)
-    if category == "species":
-        field_2018 = "speciescode"
-        if sensitive:
-            map_href = dataset.sensitive_species_map_url
-        else:
-            map_href = dataset.species_map_url
-
-    elif category == "habitat":
-        field_2018 = "habitatcode"
-        map_href = dataset.habitat_map_url
-
-    else:
-        raise RuntimeError("unknown category %r" % category)
-
+    map_href, field_2018 = _map_href(dataset, category, sensitive)
     if not map_href:
         return ""
-
     if dataset.schema == "2024":
         return generate_map_url_2024(category, subject, region, map_href)
+    if dataset.schema == "2018":
+        region_param = "region=" + region if region else "region=%25"
+        return "&".join([map_href, field_2018 + "=" + subject, region_param])
     if region:
-        if dataset.schema == "2018":
-            return "&".join(
-                [map_href, field_2018 + "=" + subject, "region" + "=" + region]
-            )
-        else:
-            return map_href + "&CodeReg=" + subject + region
-    else:
-        if dataset.schema == "2018":
-            return "&".join([map_href, field_2018 + "=" + subject, "region=%25"])
-        else:
-            return map_href + "&CCode=" + subject
+        return map_href + "&CodeReg=" + subject + region
+    return map_href + "&CCode=" + subject
 
 
 @common.app_template_global("is_sensitive")

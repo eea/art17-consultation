@@ -40,10 +40,6 @@ ADMIN_INTERFACE = getenv("ADMIN_INTERFACE", type=bool, default=True)
 EU_ASSESSMENT_MODE = False
 # Log file of the "art17.auth" logger (logins, LDAP errors); empty = stderr
 AUTH_LOG_FILE = getenv("AUTH_LOG_FILE", default="")
-# Admin > Upload (files for the import commands): off, it writes files on the
-# server. Turn it on only while importing data, the files go to UPLOAD_FOLDER.
-ADMIN_UPLOADS_ENABLED = getenv("ADMIN_UPLOADS_ENABLED", type=bool, default=False)
-UPLOAD_FOLDER = getenv("UPLOAD_FOLDER", default="/tmp/uploads")
 
 EEA_LDAP_PROTOCOL = getenv("EEA_LDAP_PROTOCOL", default="")
 EEA_LDAP_SERVER = getenv("EEA_LDAP_SERVER", default="")

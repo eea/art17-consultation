@@ -351,6 +351,26 @@ def users():
     )
 
 
+def save_user(user, user_form, old_roles):
+    """Status, roles and details from the admin's user form."""
+    set_user_active(user, user_form.active.data)
+
+    datastore = current_app.extensions["security"].datastore
+    new_roles = request.form.getlist("roles")
+    for role in new_roles:
+        datastore.add_role_to_user(user, role)
+    for role in old_roles:
+        if role not in new_roles:
+            datastore.remove_role_from_user(user, role)
+    datastore.commit()
+
+    user_form.populate_obj(user)
+    models.db.session.commit()
+
+    if request.form.get("notify_user", type=bool):
+        send_role_change_notification(user, new_roles)
+
+
 @auth.route("/auth/users/<user_id>", methods=["GET", "POST"])
 @require_admin
 def admin_user(user_id):
@@ -362,42 +382,18 @@ def admin_user(user_id):
         .all()
     )
 
+    if request.method == "POST" and request.form.get("btn") == "delete":
+        models.db.session.delete(user)
+        models.db.session.commit()
+        flash("User %s has successfully been deleted" % user_id, "success")
+        return redirect(url_for(USERS_VIEW))
+
     if request.method == "POST":
-        if request.form.get("btn") == "delete":
-            # delete from local database
-            user = models.db.session.get(models.RegisteredUser, user_id)
-            models.db.session.delete(user)
-            models.db.session.commit()
-            flash("User %s has successfully been deleted" % user_id, "success")
+        user_form = Art17AdminEditUserForm(request.form, obj=user)
+        if user_form.validate():
+            save_user(user, user_form, current_user_roles)
+            flash("User information updated for %s" % user_id, "success")
             return redirect(url_for(USERS_VIEW))
-        else:
-            user_form = Art17AdminEditUserForm(request.form, obj=user)
-            if user_form.validate():
-                # manage status
-                set_user_active(user, user_form.active.data)
-
-                # manage roles
-                datastore = current_app.extensions["security"].datastore
-                new_roles = request.form.getlist("roles")
-                expandable_roles = filter(
-                    lambda k: k not in new_roles, current_user_roles
-                )
-                for role in new_roles:
-                    datastore.add_role_to_user(user, role)
-                for role in expandable_roles:
-                    datastore.remove_role_from_user(user, role)
-                datastore.commit()
-
-                # manage user info
-                user_form.populate_obj(user)
-                models.db.session.commit()
-
-                # manage role notifications
-                if request.form.get("notify_user", type=bool):
-                    send_role_change_notification(user, new_roles)
-
-                flash("User information updated for %s" % user_id, "success")
-                return redirect(url_for(USERS_VIEW))
     else:
         user_form = Art17AdminEditUserForm(obj=user)
 
@@ -503,6 +499,53 @@ def try_local_login(username, password):
     return True
 
 
+INVALID_LOGIN = "Invalid username or password. Please try again."
+LDAP_UNAVAILABLE = (
+    "The Eionet login service is temporarily unavailable. Please try again later."
+)
+
+
+def check_password(username, password, user):
+    """None when the password is right, else the message to show."""
+    try:
+        models.RegisteredUser.try_login(username, password)
+    except ldap.INVALID_CREDENTIALS:
+        return None if try_local_login(username, password) else INVALID_LOGIN
+    except ldap.LDAPError:
+        # LDAP down/timing out: local accounts can still log in
+        current_app.logger.exception("LDAP error during login of %r", username)
+        return None if try_local_login(username, password) else LDAP_UNAVAILABLE
+    if user and not user.is_ldap:
+        # An EIONET account with the same username as a local account:
+        # the local account opens only with its own (local) password.
+        current_app.logger.warning(
+            "EIONET login %r refused for the local account", username
+        )
+        return None if try_local_login(username, password) else INVALID_LOGIN
+    return None
+
+
+def create_eionet_user(username):
+    """The account of an EIONET user at their first login."""
+    data = _get_initial_ldap_data(username) or {}
+    user = models.RegisteredUser(
+        id=username,
+        fs_uniquifier=f"{username}_fs",
+        name=data.get("name"),
+        qualification=data.get("qualification"),
+        email=data.get("email"),
+        institution=data.get("institution"),
+        # EIONET users authenticate via LDAP; no local password copy
+        password=None,
+        is_ldap=True,
+        account_date=datetime.now(),
+    )
+    models.db.session.add(user)
+    add_default_role(user)
+    models.db.session.commit()
+    return user
+
+
 @auth.route("/auth/login", methods=["GET", "POST"])
 @limiter.limit(login_rate_limit, methods=["POST"])
 def login():
@@ -511,81 +554,39 @@ def login():
         return redirect(url_for(HOMEPAGE_VIEW_NAME))
 
     form = LoginForm(request.form)
-
     if request.method == "POST" and form.validate():
-        username = request.form.get("username")
-        password = request.form.get("password")
-
-        user = models.RegisteredUser.query.filter_by(id=username).first()
-
-        if user and user.has_role("stakeholder") and consultation_ended():
-            flash("Authenticating is not allowed as the consultation has ended.")
-            return redirect(url_for(HOMEPAGE_VIEW_NAME))
-
-        try:
-            models.RegisteredUser.try_login(username, password)
-            if user and not user.is_ldap:
-                # An EIONET account with the same username as a local account:
-                # the local account opens only with its own (local) password.
-                current_app.logger.warning(
-                    "EIONET login %r refused for the local account", username
-                )
-                if not try_local_login(username, password):
-                    flash("Invalid username or password. Please try again.", "danger")
-                    return render_template(LOGIN_TEMPLATE, form=form)
-        except ldap.INVALID_CREDENTIALS:
-            if not try_local_login(username, password):
-                flash("Invalid username or password. Please try again.", "danger")
-                return render_template(LOGIN_TEMPLATE, form=form)
-        except ldap.LDAPError:
-            # LDAP down/timing out: local accounts can still log in
-            current_app.logger.exception("LDAP error during login of %r", username)
-            if not try_local_login(username, password):
-                flash(
-                    "The Eionet login service is temporarily unavailable. "
-                    "Please try again later.",
-                    "danger",
-                )
-                return render_template(LOGIN_TEMPLATE, form=form)
-
-        if not user:
-            if before_consultation() or consultation_ended():
-                flash(
-                    "Registration is closed as the consultation is not open.",
-                    "danger",
-                )
-                return redirect(url_for(HOMEPAGE_VIEW_NAME))
-            data = _get_initial_ldap_data(username) or {}
-            user = models.RegisteredUser(
-                id=username,
-                fs_uniquifier=f"{username}_fs",
-                name=data.get("name"),
-                qualification=data.get("qualification"),
-                email=data.get("email"),
-                institution=data.get("institution"),
-                # EIONET users authenticate via LDAP; no local password copy
-                password=None,
-                is_ldap=True,
-                account_date=datetime.now(),
-            )
-            models.db.session.add(user)
-            add_default_role(user)
-            models.db.session.commit()
-        if not login_user(user):
-            # deactivated by an admin
-            flash(
-                "Your account is not active. Please contact the administrator.",
-                "danger",
-            )
-            return render_template(LOGIN_TEMPLATE, form=form)
-        g.user = user
-        flash("You have successfully logged in.", "success")
-        return redirect(url_for(HOMEPAGE_VIEW_NAME))
-
+        return log_in(form)
     if form.errors:
         flash(form.errors, "danger")
-
     return render_template(LOGIN_TEMPLATE, form=form)
+
+
+def log_in(form):
+    username = request.form.get("username")
+    password = request.form.get("password")
+    user = models.RegisteredUser.query.filter_by(id=username).first()
+
+    if user and user.has_role("stakeholder") and consultation_ended():
+        flash("Authenticating is not allowed as the consultation has ended.")
+        return redirect(url_for(HOMEPAGE_VIEW_NAME))
+
+    error = check_password(username, password, user)
+    if error:
+        flash(error, "danger")
+        return render_template(LOGIN_TEMPLATE, form=form)
+
+    if not user:
+        if before_consultation() or consultation_ended():
+            flash("Registration is closed as the consultation is not open.", "danger")
+            return redirect(url_for(HOMEPAGE_VIEW_NAME))
+        user = create_eionet_user(username)
+    if not login_user(user):
+        # deactivated by an admin
+        flash("Your account is not active. Please contact the administrator.", "danger")
+        return render_template(LOGIN_TEMPLATE, form=form)
+    g.user = user
+    flash("You have successfully logged in.", "success")
+    return redirect(url_for(HOMEPAGE_VIEW_NAME))
 
 
 @auth.route("/auth/logout", methods=["GET", "POST"])

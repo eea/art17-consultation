@@ -1,7 +1,6 @@
 from flask import abort
 from flask_admin import Admin, AdminIndexView, expose
 
-from art17.admin.base import FileUploadView
 from art17.admin.config import ConfigModelView
 from art17.admin.dataset import DatasetModelView
 from art17.admin.etc_data import (
@@ -188,10 +187,6 @@ def admin_register(app):
         )
     )
     admin.add_view(ConfigModelView(Config, db))
-    # register non-model upload view
-    admin.add_view(
-        FileUploadView(name="Upload File", endpoint="file_upload", category="Utilities")
-    )
     admin.add_view(CommentModelView(Comment, db, category="ManualData"))
     admin.add_view(HabitatCommentModelView(HabitatComment, db, category="ManualData"))
     admin.add_view(RegisteredUserModelView(RegisteredUser, db, category="Users"))

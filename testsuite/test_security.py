@@ -238,13 +238,10 @@ def test_anonymous_cannot_mark_datasheet_revised(app, client, set_auth):
     assert models.WikiChange.query.one().revised is False
 
 
-def test_admin_upload_is_off_by_default(app, client, set_auth):
+def test_admin_has_no_file_upload(app, client, set_auth):
     admin = create_user("adminuser", ["admin"])
     force_login(client, admin.fs_uniquifier)
     assert client.get("/admin/file_upload/", expect_errors=True).status_code == 404
-
-    app.config["ADMIN_UPLOADS_ENABLED"] = True
-    assert client.get("/admin/file_upload/").status_code == 200
 
 
 @pytest.mark.parametrize(

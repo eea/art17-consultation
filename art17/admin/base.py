@@ -1,11 +1,9 @@
-import os
 import re
 
-from flask import abort, current_app, flash, redirect, request, session, url_for
-from flask_admin import BaseView, expose
+from flask import abort, redirect, session
+from flask_admin import expose
 from flask_admin.contrib.sqla import ModelView
 from flask_admin.contrib.sqla.filters import BaseSQLAFilter
-from werkzeug.utils import secure_filename
 
 from art17.common import admin_perm
 from art17.models import Role
@@ -82,41 +80,6 @@ class AnonymizationMixin(ProtectedModelView):
         if name in self.anonymized_fields and self.is_anonymization_enabled():
             return self._anonymized_field_alias(name, getattr(model, name, None))
         return super().get_export_value(model, name)
-
-
-class FileUploadView(BaseView):
-
-    """Off unless ADMIN_UPLOADS_ENABLED: it writes files on the server."""
-
-    def is_visible(self):
-        return bool(current_app.config.get("ADMIN_UPLOADS_ENABLED"))
-
-    def is_accessible(self):
-        return self.is_visible() and admin_perm.can()
-
-    def inaccessible_callback(self, name, **kwargs):
-        return abort(404)
-
-    @expose("/", methods=("GET", "POST"))
-    def index(self):
-        if not self.is_accessible():
-            return abort(404)
-
-        if request.method == "POST" and "file" in request.files:
-            f = request.files["file"]
-            if f.filename == "":
-                flash("No file selected", "error")
-                return redirect(url_for(".index"))
-
-            filename = secure_filename(f.filename)
-            upload_dir = current_app.config.get("UPLOAD_FOLDER", "uploads")
-            os.makedirs(upload_dir, exist_ok=True)
-            filepath = os.path.join(upload_dir, filename)
-            f.save(filepath)
-            flash(f"File uploaded to {filepath}", "success")
-            return redirect(url_for(".index"))
-
-        return self.render("admin/upload.html")
 
 
 class StakeholderFilter(BaseSQLAFilter):

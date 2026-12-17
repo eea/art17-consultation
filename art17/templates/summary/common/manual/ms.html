@@ -16,7 +16,7 @@
   {% else %}
   {% set update_url = url_for(update_endpoint, period=row.dataset_id, subject=row.subject,
                               region=row.region, user=row.user_id, ms=row.MS) %}
-  <select name="decision" data-href="{{ update_url }}" class="decision-select">
+  <select name="decision" data-href="{{ update_url }}" class="decision-select" aria-label="Decision">
     {% for decision in DECISION_DETAILS %}
     <option {% if decision == row.decision %}selected="selected"{% endif %}>
       {{ decision }}

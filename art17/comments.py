@@ -18,6 +18,7 @@ from werkzeug.utils import redirect
 from art17.auth.security import current_user
 from art17.common import (
     DATE_FORMAT,
+    acting_user,
     admin_perm,
     get_default_period,
     is_public_user,
@@ -33,7 +34,6 @@ from art17.models import (
     Comment,
     Dataset,
     HabitatComment,
-    RegisteredUser,
     Wiki,
     WikiChange,
     WikiComment,
@@ -62,29 +62,23 @@ def can_post_comment(record):
 
     if EU_ASSESSMENT_MODE:
         return True
-    if commission_perm.can():
+    if commission_perm.can() or not current_user.is_authenticated:
         return False
-    if not current_user.is_authenticated:
+    if record.deleted or (record.dataset and record.dataset.is_readonly):
         return False
-    if record.dataset and record.dataset.is_readonly:
+    if not _role_may_comment(record):
         return False
-    can_add = False
-    if sta_cannot_change():
-        can_add = False
-    elif assessor_cannot_change():
-        can_add = False
-    elif sta_perm.can():
-        if not record.user or record.user.has_role("stakeholder"):
-            can_add = True
-    else:
-        can_add = True
+    # one comment per user
+    return current_user.id not in [c.author_id for c in record.comments]
 
-    if can_add:
-        authors = [c.author_id for c in record.comments]
-        if current_user.id in authors:
-            return False
 
-    return not record.deleted and can_add
+def _role_may_comment(record):
+    if sta_cannot_change() or assessor_cannot_change():
+        return False
+    if sta_perm.can():
+        # stakeholders comment only on stakeholders' assessments
+        return not record.user or record.user.has_role("stakeholder")
+    return True
 
 
 @comments.app_template_global("can_view_comments")
@@ -170,52 +164,41 @@ class CommentsList(views.View):
         db.session.commit()
 
     def process_form(self, form, edited_comment):
-        if form.validate():
-            if edited_comment:
-                if not can_edit_comment(edited_comment):
-                    raise PermissionDenied
-                edited_comment.comment = str(sanitize_html(form.comment.data))
-                edited_comment.readers = []
-                edited_comment.post_date = datetime.now().strftime(DATE_FORMAT)
-            else:
-                if not can_post_comment(self.record):
-                    raise PermissionDenied
-                if EU_ASSESSMENT_MODE:
-                    user = RegisteredUser.query.filter_by(
-                        id="test_for_eu_assessment"
-                    ).first()
-                    if not user:
-                        user = RegisteredUser(
-                            id="test_for_eu_assessment",
-                            name="Test_for_eu_assessment",
-                            account_date=datetime.now(),
-                        )
-                        db.session.add(user)
-                        db.session.commit()
-                    user_id = user.id
-                else:
-                    user_id = current_user.id
-                comment = self.model_comment_cls(
-                    subject=self.record.subject,
-                    region=self.record.region,
-                    user_id=self.record.user_id,
-                    MS=self.record.MS,
-                    comment=str(sanitize_html(form.comment.data)),
-                    author_id=user_id,
-                    post_date=datetime.now().strftime(DATE_FORMAT),
-                    dataset_id=self.record.dataset_id,
-                )
-                db.session.add(comment)
-            db.session.commit()
-            if not edited_comment:
-                if EU_ASSESSMENT_MODE:
-                    mark_read(comment, user)
-                else:
-                    mark_read(comment, current_user)
-                db.session.commit()
-            return True
-        else:
+        if not form.validate():
             flash("Please enter a valid comment.")
+            return False
+        if edited_comment:
+            self.update_comment(edited_comment, form)
+        else:
+            self.add_comment(form)
+        return True
+
+    def update_comment(self, comment, form):
+        if not can_edit_comment(comment):
+            raise PermissionDenied
+        comment.comment = str(sanitize_html(form.comment.data))
+        comment.readers = []
+        comment.post_date = datetime.now().strftime(DATE_FORMAT)
+        db.session.commit()
+
+    def add_comment(self, form):
+        if not can_post_comment(self.record):
+            raise PermissionDenied
+        author = acting_user()
+        comment = self.model_comment_cls(
+            subject=self.record.subject,
+            region=self.record.region,
+            user_id=self.record.user_id,
+            MS=self.record.MS,
+            comment=str(sanitize_html(form.comment.data)),
+            author_id=author.id,
+            post_date=datetime.now().strftime(DATE_FORMAT),
+            dataset_id=self.record.dataset_id,
+        )
+        db.session.add(comment)
+        db.session.commit()
+        mark_read(comment, author)
+        db.session.commit()
 
     def get_record_comment(self, comment_id):
         """A comment of the record in the URL (404 for any other comment)."""
@@ -249,14 +232,9 @@ class CommentsList(views.View):
             abort(404)
         if not can_view_comments(self.record):
             raise PermissionDenied
-        home_url = self.get_home_url(
-            subject=subject, region=region, user=user, MS=MS, period=period
-        )
-        edited_comment = None
-        if request.args.get("edit"):
-            edited_comment = self.get_record_comment(request.args["edit"])
-            if not can_edit_comment(edited_comment):
-                raise PermissionDenied
+        url_args = {"subject": subject, "region": region, "user": user, "MS": MS, "period": period}
+        home_url = self.get_home_url(**url_args)
+        edited_comment = self.get_edited_comment()
 
         if request.method == "POST" and (
             request.args.get("toggle") or request.args.get("delete")
@@ -267,26 +245,12 @@ class CommentsList(views.View):
         if request.method == "POST":
             form = CommentForm(request.form)
             if self.process_form(form, edited_comment):
-                if edited_comment:
-                    anchor = "comment-%s" % edited_comment.id
-                else:
-                    anchor = "theform"
-                return redirect(
-                    self.get_home_url(
-                        subject=subject,
-                        region=region,
-                        user=user,
-                        MS=MS,
-                        period=period,
-                        _anchor=anchor,
-                    )
-                )
+                anchor = "comment-%s" % edited_comment.id if edited_comment else "theform"
+                return redirect(self.get_home_url(_anchor=anchor, **url_args))
+        elif edited_comment:
+            form = CommentForm(MultiDict({"comment": edited_comment.comment}))
         else:
-            if edited_comment:
-                form_data = MultiDict({"comment": edited_comment.comment})
-            else:
-                form_data = MultiDict({})
-            form = CommentForm(form_data)
+            form = CommentForm(MultiDict({}))
 
         html_content = render_template(
             "comments/list.html",
@@ -298,6 +262,15 @@ class CommentsList(views.View):
         response = make_response(html_content)
         response.headers["X-Frame-Options"] = "SAMEORIGIN"
         return response
+
+    def get_edited_comment(self):
+        """The comment of the ?edit= parameter, if the user may edit it."""
+        if not request.args.get("edit"):
+            return None
+        comment = self.get_record_comment(request.args["edit"])
+        if not can_edit_comment(comment):
+            raise PermissionDenied
+        return comment
 
 
 class SpeciesCommentsList(SpeciesMixin, CommentsList):

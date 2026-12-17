@@ -525,24 +525,9 @@ def generate_factsheet_url(category, subject, period):
     if not assessment:
         return None
 
-    base_remote_url = app.config.get("FACTSHEETS_REMOTE_URL", "")
-    dataset = db.session.get(Dataset, period)
-
-    if dataset:
-        if dataset.schema == "2012":
-            assessment_url = assessment.remote_url_2012 or ""
-        else:
-            assessment_url = assessment.remote_url_2006 or ""
-        remote_url = base_remote_url + assessment_url
-        if remote_url and assessment_url:
-            try:
-                response = httpx.get(remote_url, timeout=5.0)
-                if response.status_code == 200:
-                    return remote_url
-            except httpx.TimeoutException:
-                print("Request timed out!")
-            except httpx.RequestError as exc:
-                print(f"Request failed: {exc}")
+    remote_url = remote_factsheet_url(assessment, db.session.get(Dataset, period))
+    if remote_url:
+        return remote_url
     pdf_path = (
         str(Path(app.config["PDF_DESTINATION"]) / fs_cls.get_pdf_file_name(assessment))
         + ".pdf"
@@ -551,6 +536,28 @@ def generate_factsheet_url(category, subject, period):
     if real_path.exists():
         return url_for("static", filename=pdf_path)
     return None
+
+
+def remote_factsheet_url(assessment, dataset):
+    """The factsheet on the remote server, if it is there."""
+    if not dataset:
+        return None
+    if dataset.schema == "2012":
+        assessment_url = assessment.remote_url_2012 or ""
+    else:
+        assessment_url = assessment.remote_url_2006 or ""
+    if not assessment_url:
+        return None
+    remote_url = app.config.get("FACTSHEETS_REMOTE_URL", "") + assessment_url
+    try:
+        response = httpx.get(remote_url, timeout=5.0)
+    except httpx.TimeoutException:
+        print("Request timed out!")
+        return None
+    except httpx.RequestError as exc:
+        print(f"Request failed: {exc}")
+        return None
+    return remote_url if response.status_code == 200 else None
 
 
 def _get_pdf(subject, period, view_cls):

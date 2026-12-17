@@ -5,23 +5,22 @@ from flask import abort, jsonify, request, url_for, views
 from werkzeug.datastructures import MultiDict
 from werkzeug.utils import redirect
 
-from art17.auth.security import current_user
 from art17.common import (
     DATE_FORMAT,
     MixinView,
+    acting_user,
     admin_perm,
     consultation_ended,
     assessor_perm,
     get_default_period,
 )
-from art17.models import Config, EtcDicDecision, EtcDicMethod, RegisteredUser, db
+from art17.models import Config, EtcDicDecision, EtcDicMethod, db
 from art17.summary.permissions import (
     can_delete,
     can_select_ms,
     can_update_decision,
     must_edit_ref,
 )
-from instance.settings import EU_ASSESSMENT_MODE
 
 CONC_METHODS = {
     # 'conclusion_range': 'method_range',
@@ -260,13 +259,7 @@ class UpdateDecision(MixinView, views.View):
             self.record.last_update = self.record.last_update_decision = (
                 datetime.now().strftime(DATE_FORMAT)
             )
-            if EU_ASSESSMENT_MODE:
-                user = RegisteredUser.query.filter_by(
-                    id="test_for_eu_assessment"
-                ).first()
-            else:
-                user = current_user
-            self.record.user_decision = user
+            self.record.user_decision = acting_user()
             db.session.commit()
         return jsonify(result)
 

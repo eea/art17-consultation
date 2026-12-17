@@ -75,6 +75,24 @@ OPERATOR_CHOICES = [
 ]
 
 
+QUALIFIERS = (">>", ">", "<", "≈", "x")
+
+
+def fill_size_and_qualifier(form, obj, name):
+    """Split a stored value such as ">>12" into the <name>_q (qualifier) and
+    <name>_size fields of the form."""
+    value = getattr(obj, name)
+    if not value:
+        return
+    qualifier, size = "", value
+    for op in QUALIFIERS:
+        if value.startswith(op):
+            qualifier, size = op, value[len(op) :]  # noqa: E203
+            break
+    getattr(form, name + "_size").data = size
+    getattr(form, name + "_q").data = qualifier
+
+
 def all_fields(form):
     for field in form:
         if hasattr(field, "form"):
@@ -278,30 +296,8 @@ class SpeciesFormMixin(object):
     def process(self, formdata=None, obj=None, **kwargs):
         super().process(formdata=formdata, obj=obj, **kwargs)
         if formdata == {} and obj:
-            # split complementary_favourable_population into size and qualifier
-            if obj.complementary_favourable_population:
-                data = obj.complementary_favourable_population
-                qualifier = ""
-                size = data
-                for op in [">>", ">", "<", "≈", "x"]:
-                    if data.startswith(op):
-                        qualifier = op
-                        size = data[len(op) :]  # noqa: E203
-                        break
-                self.complementary_favourable_population_size.data = size
-                self.complementary_favourable_population_q.data = qualifier
-            # split complementary_favourable_range into size and qualifier
-            if obj.complementary_favourable_range:
-                data = obj.complementary_favourable_range
-                qualifier = ""
-                size = data
-                for op in [">>", ">", "<", "≈", "x"]:
-                    if data.startswith(op):
-                        qualifier = op
-                        size = data[len(op) :]  # noqa: E203
-                        break
-                self.complementary_favourable_range_size.data = size
-                self.complementary_favourable_range_q.data = qualifier
+            fill_size_and_qualifier(self, obj, "complementary_favourable_population")
+            fill_size_and_qualifier(self, obj, "complementary_favourable_range")
 
 
 class SummaryManualFormSpecies(
@@ -455,30 +451,8 @@ class HabitatsFormMixin(object):
     def process(self, formdata=None, obj=None, **kwargs):
         super().process(formdata=formdata, obj=obj, **kwargs)
         if formdata == {} and obj:
-            # split complementary_favourable_area into size and qualifier
-            if obj.complementary_favourable_area:
-                data = obj.complementary_favourable_area
-                qualifier = ""
-                size = data
-                for op in [">>", ">", "<", "≈", "x"]:
-                    if data.startswith(op):
-                        qualifier = op
-                        size = data[len(op) :]  # noqa: E203
-                        break
-                self.complementary_favourable_area_size.data = size
-                self.complementary_favourable_area_q.data = qualifier
-            # split complementary_favourable_range into size and qualifier
-            if obj.complementary_favourable_range:
-                data = obj.complementary_favourable_range
-                qualifier = ""
-                size = data
-                for op in [">>", ">", "<", "≈", "x"]:
-                    if data.startswith(op):
-                        qualifier = op
-                        size = data[len(op) :]  # noqa: E203
-                        break
-                self.complementary_favourable_range_size.data = size
-                self.complementary_favourable_range_q.data = qualifier
+            fill_size_and_qualifier(self, obj, "complementary_favourable_area")
+            fill_size_and_qualifier(self, obj, "complementary_favourable_range")
 
 
 class SummaryManualFormHabitat(

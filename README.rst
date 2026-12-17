@@ -193,7 +193,7 @@ The image is built on a Docker Hardened Image (``dhi.io/python``, needs
 
 * the app runs as uid/gid 1000, the code is root-owned and read-only; the root
   filesystem can be mounted read-only (with a ``/tmp`` tmpfs);
-* the writable places are ``/tmp`` (admin uploads, ``UPLOAD_FOLDER``), the static
+* the writable places are ``/tmp``, the static
   files volume ``STATIC_ROOT`` (``/var/local/static``, served by nginx) and the
   data volumes ``/var/local/art17-data/maps`` and ``/var/local/art17-data/factsheets``.
   Existing volumes must be writable by uid 1000;
@@ -215,7 +215,6 @@ Security settings (environment variables):
   app (1 behind the ingress), for the client IP (rate limits) and https links;
 * ``SESSION_COOKIE_SECURE`` (on unless ``DEBUG``), ``SESSION_LIFETIME_HOURS`` (12),
   ``HSTS_SECONDS`` (0: not sent), ``MAX_CONTENT_LENGTH_MB`` (20);
-* ``ADMIN_UPLOADS_ENABLED`` (off): Admin > Upload File, only while importing data;
 * ``LOGIN_RATE_LIMIT``, ``ACCOUNT_RATE_LIMIT`` (per process: multiply by the
   gunicorn workers).
 

@@ -113,6 +113,35 @@ def get_counts(comment_counts, subject, region):
     return {ct: comment_counts[ct].get(key, 0) for ct in ("user", "all", "wiki")}
 
 
+def merge_option(output, option, conclusion_type):
+    """Add one manual assessment of a cell to the cell's output: the main
+    conclusion is the accepted (OK/END) one, else an expert's, else the first
+    with a decision; the others go to other_decisions."""
+    decision = option["decision"] or ""
+    main = output["main_decision"]
+    if decision == "OK":
+        if main == "END":
+            output["other_decisions"].append(decision)
+            return output
+        if main:
+            output = save_decision(output)
+        return save_conclusion(output, decision, option, conclusion_type)
+    if main in ("OK", "END"):
+        output["other_decisions"].append(decision)
+        return output
+    if user_is_expert():
+        if not main:
+            return save_conclusion(output, "A", option, conclusion_type)
+        if output["user_id"] != option["user_id"] and output["overall"] == "MTX":
+            output["other_decisions"].append(decision)
+            return output
+        output = save_decision(output)
+        return save_conclusion(output, "A", option, conclusion_type)
+    if decision:
+        return save_conclusion(output, decision, option, conclusion_type)
+    return output
+
+
 class Progress(views.View):
 
     methods = ["GET"]
@@ -221,41 +250,7 @@ class Progress(views.View):
         }
 
         for option in cell_options:
-            decision = option["decision"] or ""
-            user = option["user_id"]
-            # if current conclusion is acceptated
-            if decision == "OK":
-                if output["main_decision"] == "END":
-                    output["other_decisions"].append(decision)
-                else:
-                    if output["main_decision"] != "":
-                        output = save_decision(output)
-                    output = save_conclusion(output, decision, option, conclusion_type)
-            # else current conclusion is not acceptated
-            else:
-                if output["main_decision"] in ["OK", "END"]:
-                    output["other_decisions"].append(decision)
-                else:
-                    if user_is_expert():
-                        if output["main_decision"] != "":
-                            if output["user_id"] != user and output["overall"] == "MTX":
-                                output["other_decisions"].append(decision)
-                            else:
-                                output = save_decision(output)
-                                output = save_conclusion(
-                                    output, "A", option, conclusion_type
-                                )
-                        else:
-                            output = save_conclusion(
-                                output, "A", option, conclusion_type
-                            )
-                    elif decision:
-                        if output["main_decision"] != "" and user_is_expert():
-                            output["other_decisions"].append(decision)
-                        else:
-                            output = save_conclusion(
-                                output, decision, option, conclusion_type
-                            )
+            output = merge_option(output, option, conclusion_type)
         if output["main_decision"]:
             presence = self.process_presence(presence_info)
             output["title"] = self.process_title(

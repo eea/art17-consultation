@@ -59,49 +59,57 @@ def format_time_cmnt(value):
     return format_datetime(value, TIME_FORMAT_CMNT)
 
 
+# The name shown instead of the author's, for users outside EEA/ETC
+ROLE_DISPLAY_NAMES = (
+    ("assessor", "EEA-ETC/BD"),
+    ("admin", "Admin"),
+    ("stakeholder", "Stakeholder"),
+    ("commission", "Commission / EEA"),
+)
+
+
+def _find_author(name):
+    return RegisteredUser.query.filter(
+        or_(RegisteredUser.name == name, RegisteredUser.id == name)
+    ).first()
+
+
+def _current_user_is_eea():
+    return current_user.has_role("assessor") or current_user.has_role("admin")
+
+
+def _shows_institution(author):
+    """Stakeholders appear under their institution, except for admins."""
+    return author.has_role("stakeholder") and not current_user.has_role("admin")
+
+
 @wiki.app_template_filter("hide_adm_assessor_username")
 def hide_adm_assessor_username(name):
     name = name or ""
-    author = RegisteredUser.query.filter(
-        or_(
-            RegisteredUser.name == name,
-            RegisteredUser.id == name,
-        )
-    ).first()
-    is_eea = current_user.has_role("assessor") or current_user.has_role("admin")
-    if author and not is_eea:
-        if author.has_role("assessor"):
-            name = "EEA-ETC/BD"
-        elif author.has_role("admin"):
-            name = "Admin"
-        elif author.has_role("stakeholder"):
-            name = "Stakeholder"
-        elif author.has_role("commission"):
-            name = "Commission / EEA"
-    if author:
-        if current_user and author == current_user:
-            name = author.name
-        elif author.has_role("stakeholder") and not current_user.has_role("admin"):
-            name = author.institution or "Stakeholder"
+    author = _find_author(name)
+    if not author:
+        return name
+    if current_user and author == current_user:
+        return author.name
+    if _shows_institution(author):
+        return author.institution or "Stakeholder"
+    if not _current_user_is_eea():
+        for role, display_name in ROLE_DISPLAY_NAMES:
+            if author.has_role(role):
+                return display_name
     return name
 
 
 @wiki.app_template_global("is_name_changed")
 def is_name_changed(name):
-    is_changed = False
-    author = RegisteredUser.query.filter(
-        or_(
-            RegisteredUser.name == name,
-            RegisteredUser.id == name,
-        )
-    ).first()
-    is_eea = current_user.has_role("assessor") or current_user.has_role("admin")
-    if author and not is_eea:
-        if author.has_role("assessor") or author.has_role("admin"):
-            is_changed = True
-    if author and author.has_role("stakeholder") and not current_user.has_role("admin"):
-        is_changed = True
-    return is_changed
+    author = _find_author(name)
+    if not author:
+        return False
+    if _shows_institution(author):
+        return True
+    return not _current_user_is_eea() and (
+        author.has_role("assessor") or author.has_role("admin")
+    )
 
 
 @wiki.app_template_global("is_read")
@@ -343,9 +351,9 @@ class WikiView(views.View):
         if not form.validate():
             flash("Something went wrong.")
             return False
-        wiki_change = self.section.get_wiki_changes().filter_by(active=True).first()
-        if wiki_change is None:
-            abort(404)
+        wiki_change = (
+            self.section.get_wiki_changes().filter_by(active=True).first_or_404()
+        )
         wiki_change.revised = form.revised.data
         wiki_change.editor = current_user.id
         db.session.commit()
