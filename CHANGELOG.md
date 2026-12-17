@@ -1,6 +1,35 @@
 Changelog
 =========
 
+5.0.0 - (2026-12-17)
+---------------------
+* New Docker image: DHI Python 3.15 multi-stage build, runs as uid 1000 with read-only code, gunicorn instead of uWSGI, ``/healthz`` endpoint and healthcheck, JS bundle built with the image
+* ``COLLECT_STATIC=yes`` now copies the static files to ``STATIC_ROOT``
+* Add Jenkins pipeline (flake8, tests with coverage, smoke test, SonarQube, Trivy) and dependabot; remove the GitHub tests workflow
+* Split docker-compose into the base file and a local override
+* Comments, conclusions and wiki: delete / decision / revision actions are POST only, permissions are checked on the server (comment must belong to the record, audit trail, revised flag, viewing comments)
+* Assessors can no longer add conclusions, nor edit them during the consultation
+* Deactivated users can no longer log in; changing a password or deactivating a user ends their sessions (migration 0074, makes ``active`` NOT NULL). All users are logged out once after the upgrade
+* Accounts that are not EIONET accounts accept only their local password; new usernames may contain only letters, digits and ``. _ @ -``
+* Logout is POST only
+* Fix XSS in tooltips, AJAX content (sanitized with DOMPurify), chained selects and semicolon / envelope fields; remove ``|safe`` from the templates
+* Add Content-Security-Policy with nonces, Permissions-Policy, ``Cache-Control: no-store`` on HTML pages, optional HSTS (``HSTS_SECONDS``); reject requests with NUL bytes
+* Secure, HttpOnly, SameSite=Lax cookies; sessions expire after ``SESSION_LIFETIME_HOURS`` (default 12) of inactivity
+* New settings ``PROXY_FIX_X_PROTO``, ``PREFERRED_URL_SCHEME``, ``MAX_CONTENT_LENGTH_MB``, ``ASSETS_AUTO_BUILD``; placeholder ``SECRET_KEY`` values are refused outside DEBUG
+* ``EU_ASSESSMENT_MODE`` is no longer read from the environment (always off); ``AUTH_DEBUG`` removed
+* ``AUTH_LOG_FILE`` defaults to stderr
+* Sentry no longer sends personal data
+* Admin: anonymization toggle is POST only, spreadsheet formulas are escaped in the exports, the file upload page is removed
+* Remove the old Flash map viewer (the map images used by the factsheets stay)
+* Factsheet queries use bound parameters
+* Fix 2006 report groups and 2012bis comparisons (period compared as int and string)
+* Editing a conclusion keeps its region; remove hidden form fields the server did not need
+* Label the decision dropdowns for screen readers; password field without autocomplete
+* Fix SonarQube bugs and code smells, refactor the most complex views, add tests
+* Pin ``eea.usersdb`` by hash; upgrade nh3; move Sphinx / rst2pdf to ``requirements-docs.txt``
+* Deployment: set ``PROXY_FIX_X_FOR=1``, use a ``SECRET_KEY`` of at least 32 characters, run migrations 0073 and 0074 (``MIGRATE=no`` in Helm), chown the static, maps and factsheets volumes to uid 1000
+[dianaboiangiu]
+
 4.2.0 - (2026-11-26)
 ---------------------
 * Close local registration and new EIONET account creation outside the consultation period
