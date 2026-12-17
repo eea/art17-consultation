@@ -36,7 +36,6 @@ from art17.management.loaddata import loaddata
 from art17.management.pre_fill_wiki_changes_habitat import pre_fill_wiki_changes_habitat
 from art17.management.pre_fill_wiki_changes_species import pre_fill_wiki_changes_species
 from art17.management.set_new_factsheets_urls import set_new_factsheets_urls
-from art17.maps import maps
 from art17.models import db
 from art17.progress import progress
 from art17.report import report
@@ -127,7 +126,6 @@ def create_app(config={}, testing=False):
     app.register_blueprint(comments)
     app.register_blueprint(common)
     app.register_blueprint(wiki)
-    app.register_blueprint(maps)
     app.register_blueprint(factsheet)
     login_manager.init_app(app)
     login_manager.login_view = "login"

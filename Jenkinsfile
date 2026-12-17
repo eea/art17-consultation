@@ -32,7 +32,7 @@ pipeline {
     DOCKERHUB_REPO = "eeacms/art17-consultation"
     SONARQUBE_TAGS = "nature-art17.eionet.europa.eu"
     // libraries copied into the static files: not our code, not analysed
-    SONAR_THIRD_PARTY = "art17/static/ckeditor/**,art17/static/js/lib/**,art17/static/js/maps/**,art17/static/css/formalize.css,art17/static/css/jquery.powertip.css,**/*.min.js,**/*.min.css"
+    SONAR_THIRD_PARTY = "art17/static/ckeditor/**,art17/static/js/lib/**,art17/static/css/formalize.css,art17/static/css/jquery.powertip.css,**/*.min.js,**/*.min.css"
     // a release is a tag in this form: X.Y.Z, ex: 4.3.0
     TAG_PATTERN = '^[0-9]+[.][0-9]+[.][0-9]+$'
     // pinned, the scan results should not change because the scanner did

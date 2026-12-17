@@ -297,3 +297,10 @@ def test_pages_are_not_cached(app, client, setup, set_auth):
     assert resp.headers["Cache-Control"] == "no-store"
     assert "camera=()" in resp.headers["Permissions-Policy"]
     assert 'autocomplete="off"' in resp.html.find(id="password").decode()
+
+
+@pytest.mark.parametrize(
+    "url", ["/species/map", "/species/map/config.xml", "/habitats/map/config.xml"]
+)
+def test_flash_map_is_gone(app, client, url):
+    assert client.get(url, expect_errors=True).status_code == 404
