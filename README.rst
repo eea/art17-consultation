@@ -191,12 +191,12 @@ Docker image and releases
 The image is built on a Docker Hardened Image (``dhi.io/python``, needs
 ``docker login dhi.io``):
 
-* the app runs as uid/gid 1000, the code is root-owned and read-only; the root
+* the app runs as uid/gid 10001, the code is root-owned and read-only; the root
   filesystem can be mounted read-only (with a ``/tmp`` tmpfs);
 * the writable places are ``/tmp``, the static
   files volume ``STATIC_ROOT`` (``/var/local/static``, served by nginx) and the
   data volumes ``/var/local/art17-data/maps`` and ``/var/local/art17-data/factsheets``.
-  Existing volumes must be writable by uid 1000;
+  Existing volumes must be writable by uid 10001;
 * gunicorn serves on ``PORT`` (5000) under ``SCRIPT_NAME`` (ex: ``/article17``);
   ``GUNICORN_WORKERS``, ``GUNICORN_THREADS``, ``GUNICORN_TIMEOUT`` (1800s);
 * ``COLLECT_STATIC=yes`` copies the static files of the image to ``STATIC_ROOT``

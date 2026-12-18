@@ -50,8 +50,8 @@ RUN chmod 0755 docker-entrypoint.sh docker/healthcheck.py \
 FROM ${PYTHON_IMAGE}
 LABEL maintainer="EEA: IDM2 C-TEAM <eea-edw-c-team-alerts@googlegroups.com>"
 
-ARG APP_UID=1000
-ARG APP_GID=1000
+ARG APP_UID=10001
+ARG APP_GID=10001
 
 ENV WORK_DIR=/var/local/art17 \
     STATIC_ROOT=/var/local/static \
