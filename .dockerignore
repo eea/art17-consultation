@@ -35,6 +35,8 @@ docker/*.sql
 docker/nginx*
 deploy/
 contrib/
+# Sphinx documentation, not used by the app
+docs/
 help_new_period.txt
 help_permissions
 *.example
@@ -44,12 +46,12 @@ art17/static/maps
 art17/static/factsheets
 art17/static/gen/
 art17/static/.webassets-cache
-docs/_build/
 
 # Jenkins workspace: the per-build docker login (DOCKER_CONFIG), it holds
 # the registry credentials and must never be copied into an image
 .docker/
-# Jenkins workspace: reports and scan/sonar files
+# Jenkins workspace: reports and scan/sonar files; local scan reports
+sast/
 test-reports/
 image.tar
 set_tags_result

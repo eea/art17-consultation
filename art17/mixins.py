@@ -319,10 +319,10 @@ class HabitatMixin(MixinsCommon):
                 .all()
             )
             subjects = []
+            dataset = Dataset.query.filter_by(schema="2012bis").first()
             for subj in subjs:
-                dataset = Dataset.objects.filter_by(schema="2012bis").first()
                 subject_objects = cls.model_cls.query.filter_by(
-                    habitatcode=subj[0], dataset_id=dataset
+                    habitatcode=subj[0], dataset_id=dataset.id if dataset else None
                 ).all()
                 for subject in subject_objects:
                     if subject.region in regions:

@@ -3,8 +3,6 @@ import logging.handlers
 import sys
 from datetime import timedelta
 
-import sentry_sdk
-from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
 
 import flask
 from flask_mail import Mail
@@ -23,6 +21,7 @@ from art17.dataset import dataset_manager
 from art17 import headers
 from art17.factsheet import factsheet, factsheet_manager
 from art17.health import HealthCheckMiddleware
+from art17.sentry import init_sentry
 from art17.layout import layout
 from art17.limiter import limiter
 from art17.management.check_new_factsheets_urls import check_new_factsheets_urls
@@ -131,17 +130,7 @@ def create_app(config={}, testing=False):
     login_manager.login_view = "login"
     Mail().init_app(app)
     app.add_template_global(inject_static_file)
-    if app.config.get("SENTRY_DSN"):
-        sentry_sdk.init(
-            dsn=app.config.get("SENTRY_DSN"),
-            # no cookies, IP addresses or user details; the form fields with
-            # passwords are scrubbed (the default list misses new_password...)
-            send_default_pii=False,
-            event_scrubber=EventScrubber(
-                denylist=DEFAULT_DENYLIST + SENTRY_EXTRA_DENYLIST, recursive=True
-            ),
-            environment=app.config.get("SENTRY_ENVIRONMENT", "production"),
-        )
+    init_sentry(app)
     proxy_for = app.config.get("PROXY_FIX_X_FOR", 0)
     proxy_proto = app.config.get("PROXY_FIX_X_PROTO", 0)
     if proxy_for or proxy_proto:
@@ -164,12 +153,6 @@ def create_app(config={}, testing=False):
 
 # placeholders found in example settings files, never valid keys
 WEAK_SECRET_KEYS = {"", "secret", "my-secret-key", "changeme", "change-me"}
-SENTRY_EXTRA_DENYLIST = [
-    "new_password",
-    "new_password_confirm",
-    "password_confirm",
-    "csrf_token",
-]
 
 
 def check_secret_key(app):

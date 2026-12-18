@@ -10,7 +10,12 @@ from werkzeug.test import Client
 from art17 import common, models
 from art17.health import HealthCheckMiddleware
 
-from .factories import EtcDataSpeciesRegionFactory
+from .factories import (
+    EtcDataHabitattypeRegionFactory,
+    EtcDataSpeciesRegionFactory,
+    EtcDicBiogeoregFactory,
+    EtcDicHdHabitat,
+)
 
 
 @pytest.fixture
@@ -74,6 +79,19 @@ def test_groups(app, client, endpoint, params):
 def test_groups_bad_period(app, client, endpoint):
     resp = client.get(flask.url_for(endpoint), params={"period": "x"}, expect_errors=True)
     assert resp.status_code == 400
+
+
+def test_habitat_subjects_2007_2012bis(app):
+    """2007-2012bis (id 4): only the habitats reported in one of its regions."""
+    from art17.mixins import HabitatMixin
+
+    EtcDicBiogeoregFactory(dataset_id=4, reg_code="ALP")
+    EtcDicHdHabitat(dataset_id=4, habcode=1110)
+    EtcDicHdHabitat(dataset_id=4, habcode=1120, name="Posidonia beds")
+    EtcDataHabitattypeRegionFactory(dataset_id=4, habitatcode=1110, region="ALP")
+    models.db.session.commit()
+    subjects = HabitatMixin.get_subjects(4, "coastal habitats")
+    assert [code for code, _ in subjects] == ["", "1110"]
 
 
 def test_ping(app, client):

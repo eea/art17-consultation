@@ -8,8 +8,15 @@ DEBUG = getenv("DEBUG", type=bool, default=False)
 # This is mandatory. Please define a secret key - random sequence of characters
 SECRET_KEY = getenv("SECRET_KEY", default="")
 
+# SQLAlchemy 2.1 connects "postgresql://" with psycopg 3, which sends the
+# parameters typed: text from the URL (?period=5) compared with integer columns
+# fails. psycopg2 sends them as literals PostgreSQL converts.
+db_schema = getenv("DB_SCHEMA", default="sqlite")
+if db_schema == "postgresql":
+    db_schema = "postgresql+psycopg2"
+
 SQLALCHEMY_DATABASE_URI = "{schema}://{user}:{pwd}@{host}/{dbname}".format(
-    schema=getenv("DB_SCHEMA", default="sqlite"),
+    schema=db_schema,
     user=getenv("DB_USER", default=""),
     pwd=getenv("DB_PASS", default=""),
     host=getenv("DB_HOST", default=""),
@@ -18,7 +25,7 @@ SQLALCHEMY_DATABASE_URI = "{schema}://{user}:{pwd}@{host}/{dbname}".format(
 
 SQLALCHEMY_BINDS = {
     "factsheet": "{schema}://{user}:{pwd}@{host}/{bindname}".format(
-        schema=getenv("DB_SCHEMA", default="sqlite"),
+        schema=db_schema,
         user=getenv("DB_USER", default=""),
         pwd=getenv("DB_PASS", default=""),
         host=getenv("DB_HOST", default=""),
