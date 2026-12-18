@@ -14,6 +14,7 @@ Changelog
 * Upgrade SQLAlchemy 2.1, sentry-sdk 3, Flask-Security-Too 5.9.4, pandas 3.1.2, libpass 1.9.6, black 26.12.0. ``DB_SCHEMA=postgresql`` now means ``postgresql+psycopg2`` (SQLAlchemy 2.1 would use psycopg 3, which fails on text parameters compared with integer columns)
 * Sentry: no user details, IP addresses, cookies or request bodies; passwords, tokens and their URL parameters filtered (``art17/sentry.py``)
 * The image no longer contains ``docs/`` (46 MB) nor local ``sast/`` reports
+* The image runs as uid/gid 10001 (was 1000): chown the static, maps and factsheets volumes to 10001 before deploying
 
 5.0.0 - (2026-12-17)
 ---------------------
