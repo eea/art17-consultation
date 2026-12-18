@@ -1,6 +1,20 @@
 Changelog
 =========
 
+5.0.1 - (2026-12-18)
+--------------------
+* Fix the ``flask user``, ``flask role`` and ``flask factsheet`` commands: none of them was registered (``@group.command`` without parentheses); their arguments are declared
+* Fix ``flask user reset-password`` (``input().decode``), ``flask user deactivate`` output, ``flask factsheet genall`` (called the commands as functions)
+* Fix ``flask dataset rm`` (raw SQL strings and MySQL quoting, never worked on PostgreSQL); it now asks for a confirmation (``--yes`` to skip)
+* Fix the factsheet PDF generation writing bytes to a text file
+* Fix adding an EtcDicSpeciesType in the admin (used ``self.session``, the ``db`` object since Flask-Admin 2)
+* Fix "My details": choosing the stakeholder role removed all the user's roles, stakeholder too
+* Fix the habitat summary for 2007-2012bis with a group selected (500: ``Dataset.objects``)
+* Tests for the commands, the PDF renderer, the admin views and exports, the JSON endpoints, the config and details pages (coverage 82%)
+* Upgrade SQLAlchemy 2.1, sentry-sdk 3, Flask-Security-Too 5.9.4, pandas 3.1.2, libpass 1.9.6, black 26.12.0. ``DB_SCHEMA=postgresql`` now means ``postgresql+psycopg2`` (SQLAlchemy 2.1 would use psycopg 3, which fails on text parameters compared with integer columns)
+* Sentry: no user details, IP addresses, cookies or request bodies; passwords, tokens and their URL parameters filtered (``art17/sentry.py``)
+* The image no longer contains ``docs/`` (46 MB) nor local ``sast/`` reports
+
 5.0.0 - (2026-12-17)
 ---------------------
 * New Docker image: DHI Python 3.15 multi-stage build, runs as uid 1000 with read-only code, gunicorn instead of uWSGI, ``/healthz`` endpoint and healthcheck, JS bundle built with the image
